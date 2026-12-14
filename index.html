@@ -113,6 +113,9 @@ nav.baixo .bolha{top:0;right:calc(50% - 26px)}
 /* Diversos */
 .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#e8eeec;color:#0d1315;padding:11px 16px;border-radius:12px;z-index:60;max-width:92vw;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 .toast.erro{background:var(--vermelho);color:#2b0705}
+.campo-erro{outline:2px solid var(--vermelho);outline-offset:6px;border-radius:14px;animation:treme .4s}
+.campo-erro input{border-color:var(--vermelho)!important}
+@keyframes treme{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .carregando{display:flex;justify-content:center;padding:40px}
 .giro{width:30px;height:30px;border:3px solid var(--linha);border-top-color:var(--verde);border-radius:50%;animation:gira .8s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
@@ -924,6 +927,16 @@ function chipsEscala(grupo, valor, escalas, comQualquer){
     return '<button type="button" class="esc-card'+(x[0]===(valor||'')&&(x[0]||comQualquer)?' on':'')+'" data-a="escCard" data-g="'+grupo+'" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>';
   }).join('')+'</div>';
 }
+/** Campo obrigatório não preenchido: mostra o aviso, rola até o campo e destaca em vermelho. */
+function faltaCampo(sel, msg, foco){
+  toast(msg,true);
+  var el=$(sel); if(!el) return;
+  el.classList.remove('campo-erro'); void el.offsetWidth; el.classList.add('campo-erro');
+  el.scrollIntoView({behavior:'smooth', block:'center'});
+  if(foco){ var f=$(foco); if(f) setTimeout(function(){ try{ f.focus({preventScroll:true}); }catch(e){} }, 350); }
+  var limpar=function(){ el.classList.remove('campo-erro'); };
+  el.addEventListener('input',limpar,{once:true}); el.addEventListener('change',limpar,{once:true}); el.addEventListener('click',limpar,{once:true});
+}
 /** Formulário de horário: o = null para novo (página "Adicionar horário"), ou o horário a editar (folha). */
 function formHorario(o, alvo){
   var novo=!o;
@@ -934,12 +947,12 @@ function formHorario(o, alvo){
   var dur=S.config.duracaoTurno||6;
   var html='<h2>'+(novo?'Adicionar horário':'Editar oferta')+'</h2>'+
     (novo?'':'<div class="sub" style="margin-bottom:8px">Se mudar escala, data ou horário, as propostas pendentes para este horário serão canceladas.</div>')+
-    '<form id="fHor">'+
+    '<form id="fHor" novalidate>'+
     '<section class="painel p-oferta"><div class="painel-tit"><span>1</span>Horário que você quer trocar</div>'+
       '<div class="campo"><span class="rot">Nome da escala</span>'+chipsEscala('nEsc', o?o.escala:'', escalas, false)+'</div>'+
-      '<div class="campo"><span class="rot">Data do turno</span><div id="nDataTxt" class="data-escolhida'+(o?'':' vazia')+'">'+(o?dataLonga(o.data):'Toque no dia do seu turno')+'</div>'+
+      '<div class="campo" id="cData"><span class="rot">Data do turno</span><div id="nDataTxt" class="data-escolhida'+(o?'':' vazia')+'">'+(o?dataLonga(o.data):'Toque no dia do seu turno')+'</div>'+
         calNovo('nData',{sel:o?[o.data]:[], onChange:function(sel){ var t=$('#nDataTxt'); t.textContent=dataLonga(sel[0]); t.classList.remove('vazia'); prev(); }})+'</div>'+
-      '<label class="campo"><span>Início do turno</span><input type="time" id="nIni" value="'+(o?o.inicio:'')+'" required></label>'+
+      '<label class="campo" id="cIni"><span>Início do turno</span><input type="time" id="nIni" value="'+(o?o.inicio:'')+'" required></label>'+
       '<div id="nPrev" class="sub"></div>'+
       '<label class="campo"><span>Observação (opcional)</span><textarea id="nObs" maxlength="300" placeholder="Ex.: preciso deste dia para consulta médica">'+esc(o?o.observacao||'':'')+'</textarea></label>'+
     '</section>'+
@@ -955,9 +968,9 @@ function formHorario(o, alvo){
   $('#fHor').onsubmit=function(ev){
     ev.preventDefault();
     var data=S.cal.nData.sel[0], escala=S.sub.escSel.nEsc, ini=$('#nIni').value;
-    if(!escala) return toast('Escolha o nome da escala.',true);
-    if(!data) return toast('Escolha a data do turno no calendário.',true);
-    if(!ini) return toast('Informe o horário de início.',true);
+    if(!escala) return faltaCampo('#ec_nEsc','Escolha o nome da escala.');
+    if(!data) return faltaCampo('#cData','Escolha a data do turno no calendário.');
+    if(!ini) return faltaCampo('#cIni', $('#nIni').validity && $('#nIni').validity.badInput ? 'Complete o horário de início (horas e minutos).' : 'Informe o horário de início do turno.', '#nIni');
     var dados={escala:escala, data:data, inicio:ini, fim:somaHoras(ini,dur), preferencias:prefsValidas(), observacao:$('#nObs').value};
     var b=$('#nBtn');
     var enviar=function(){ trava(b,true);
