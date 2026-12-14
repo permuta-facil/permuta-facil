@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1012">
+<title>Permuta Fácil</title>
+<script>
+/* Fora do Google (GitHub Pages) o sistema vira aplicativo instalável: carrega config.js, manifesto e ícones */
+var FORA_DO_GOOGLE = !window.SEM_APP && !/(^|\.)(googleusercontent|google)\.com$/.test(location.hostname) && /^https?:$/.test(location.protocol);
+if (FORA_DO_GOOGLE) document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Permuta Fácil"><script src="config.js"><\/script>');
+</script>
+<style>
+/* Tema escuro */
+:root{
+  color-scheme:dark;
+  --verde:#34c38f; --verde-txt:#04261b; --verde2:#6fd3ad; --verde-claro:#173a30;
+  --ambar:#f2a541; --ambar-claro:#3a2a10; --ambar-escuro:#f6c26b;
+  --fundo:#0d1315; --card:#162024; --elev:#1d292e; --texto:#e8eeec; --suave:#93a4a1; --linha:#2a383c;
+  --vermelho:#ff6b61; --vermelho-claro:#3a1b1a; --azul:#8bb8ff; --azul-claro:#17263b;
+  --raio:14px; --sombra:0 2px 10px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--fundo);color:var(--texto);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--verde2)}
+.oculto{display:none!important}
+
+/* Topo */
+.topo{position:sticky;top:0;z-index:20;background:#0a1012;border-bottom:1px solid var(--linha);color:var(--texto);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+.marca{flex:1;min-width:0}
+.marca b{display:block;font-size:18px;letter-spacing:.2px;color:var(--verde)}
+.marca small{display:block;color:var(--suave);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sino{position:relative;background:var(--elev);border:0;border-radius:12px;width:42px;height:42px;display:grid;place-items:center;color:var(--texto);cursor:pointer}
+.bolha{position:absolute;top:-4px;right:-4px;background:var(--ambar);color:#2a1a00;font-size:11px;font-weight:700;border-radius:10px;min-width:20px;height:20px;padding:0 5px;display:grid;place-items:center}
+
+/* Conteúdo */
+main{max-width:720px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+h2{font-size:22px;margin:4px 2px 14px;letter-spacing:-.2px}
+h3{font-size:14px;margin:22px 2px 8px;color:var(--suave);font-weight:600}
+.card{background:var(--card);border-radius:var(--raio);padding:14px 16px;margin-bottom:10px;border:1px solid var(--linha)}
+.card.toque{cursor:pointer}
+.card.destaque{border-color:#7a5a22}
+.card.perfeita{border-color:var(--verde);background:#12302a}
+.linha{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.esp{flex:1}
+.hor{font-weight:700;font-size:16px}
+.sub{color:var(--suave);font-size:13px}
+.vazio{text-align:center;color:var(--suave);padding:28px 10px}
+.aviso{background:var(--ambar-claro);border:1px solid #6b4c17;color:#f6d49a;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+.aviso.verm{background:var(--vermelho-claro);border-color:#6e2c28;color:#ffb3ad}
+.aviso.azul{background:var(--azul-claro);border-color:#2c4568;color:#bcd5ff}
+.aviso.verde{background:var(--verde-claro);border-color:#24604d;color:#a9ecd2}
+
+/* Etiquetas */
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--elev);color:#c3cfcc;white-space:nowrap}
+.t-ok{background:var(--verde-claro);color:var(--verde2)}.t-alerta{background:var(--vermelho-claro);color:#ff9d96}
+.t-ambar{background:var(--ambar);color:#2a1a00}.t-azul{background:var(--azul-claro);color:var(--azul)}
+.t-cinza{background:var(--elev);color:var(--suave)}
+
+/* Botões */
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--verde);color:var(--verde-txt);display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sec{background:transparent;color:var(--verde2);border:1.5px solid #2f5e50}
+.btn.perigo{background:var(--vermelho);color:#2b0705}
+.btn.perigo.sec{background:transparent;color:#ff8f87;border-color:#6e2c28}
+.btn.ambar{background:var(--ambar);color:#2a1a00}
+.btn.peq{padding:8px 12px;min-height:36px;font-size:14px}
+.btn.bloco{width:100%}
+.btns{display:flex;gap:8px;margin-top:12px}
+.btns .btn{flex:1}
+
+/* Formulários */
+label.campo{display:block;margin:10px 0}
+label.campo span{display:block;font-size:13px;font-weight:600;color:var(--suave);margin-bottom:4px}
+input[type=text],input[type=password],input[type=date],input[type=time],input[type=search],select,textarea{width:100%;border:1.5px solid var(--linha);border-radius:12px;padding:11px 12px;background:var(--elev);min-height:46px;outline:none;color:var(--texto)}
+input::placeholder,textarea::placeholder{color:#6f807d}
+input:focus,select:focus,textarea:focus{border-color:var(--verde)}
+input:disabled{opacity:.6}
+textarea{min-height:80px;resize:vertical}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--linha);background:var(--elev);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer;user-select:none}
+.chip.on{background:var(--verde);border-color:var(--verde);color:var(--verde-txt)}
+.seg{display:flex;background:var(--elev);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 6px;font-weight:700;color:var(--suave);cursor:pointer;font-size:14px}
+.seg button.on{background:var(--card);color:var(--verde);box-shadow:var(--sombra)}
+.opcao{border:1.5px dashed var(--linha);border-radius:12px;padding:10px;margin:8px 0;background:#121b1e}
+.opcao-tit{display:flex;align-items:center;margin-bottom:6px;font-weight:700}
+
+/* Navegação inferior */
+nav.baixo{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0a1012;border-top:1px solid var(--linha);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.baixo button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--suave);padding:4px 0;cursor:pointer;position:relative}
+nav.baixo button.on{color:var(--verde)}
+nav.baixo button.on svg{background:var(--verde-claro);border-radius:10px}
+nav.baixo svg{width:44px;height:28px;padding:3px 10px}
+nav.baixo .bolha{top:0;right:calc(50% - 26px)}
+
+/* Folha (modal) */
+.fundo-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.folha{background:var(--fundo);border-top:1px solid var(--linha);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));animation:sobe .18s ease-out}
+@keyframes sobe{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.folha{animation:none}}
+.puxador{width:44px;height:5px;border-radius:3px;background:#34454a;margin:4px auto 10px}
+.folha h2{margin-top:0}
+
+/* Login */
+.login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:420px;margin:0 auto}
+.logo{width:64px;height:64px;border-radius:18px;background:var(--verde);display:grid;place-items:center;margin-bottom:14px}
+.login h1{margin:0 0 4px;font-size:28px;color:var(--verde)}
+
+/* Diversos */
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#e8eeec;color:#0d1315;padding:11px 16px;border-radius:12px;z-index:60;max-width:92vw;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.toast.erro{background:var(--vermelho);color:#2b0705}
+.carregando{display:flex;justify-content:center;padding:40px}
+.giro{width:30px;height:30px;border:3px solid var(--linha);border-top-color:var(--verde);border-radius:50%;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.troca{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin:10px 0}
+.troca .lado{background:var(--elev);border-radius:10px;padding:8px 10px}
+.troca .lado small{display:block;color:var(--suave);font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+.seta{font-size:20px;color:var(--suave)}
+.fila{margin:8px 0;padding:0;list-style:none}
+.fila li{padding:6px 0;border-bottom:1px dashed #6b4c17;font-size:14px}
+.radio{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--linha);background:var(--card);border-radius:12px;padding:10px 12px;margin:6px 0;cursor:pointer}
+.radio.on{border-color:var(--verde);background:var(--verde-claro)}
+.radio input{margin-top:4px;accent-color:var(--verde)}
+.tabela{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border-radius:12px;overflow:hidden}
+.tabela th,.tabela td{padding:8px;border-bottom:1px solid var(--linha);text-align:left}
+.tabela th{background:var(--elev);font-size:12px}
+.num{text-align:right!important}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.tile{background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:12px}
+.tile b{display:block;font-size:24px;color:var(--verde)}
+.tile span{font-size:12px;color:var(--suave)}
+.codigo{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--elev);border:1.5px dashed var(--verde2);border-radius:10px;padding:10px;word-break:break-all;font-size:14px}
+.senha-grande{font-size:34px;font-weight:800;letter-spacing:4px;text-align:center;color:var(--verde);background:var(--card);border-radius:14px;padding:14px;margin:10px 0}
+.log-item{font-size:13px}
+.log-item pre{white-space:pre-wrap;word-break:break-word;background:var(--elev);border-radius:8px;padding:6px 8px;margin:6px 0 0;font-size:12px;max-height:160px;overflow:auto}
+/* Escala e mini-cards de opções */
+.esc{font-size:13px;font-weight:600;color:var(--verde2);line-height:1.3;margin-bottom:2px}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px}
+.mini{position:relative;background:var(--elev);border:1px solid var(--linha);border-radius:10px;padding:7px 9px;font-size:13px;line-height:1.3}
+.mini b{display:block;font-size:12px;font-weight:700;color:var(--verde2);margin-bottom:1px}
+.mini.rem{padding-right:32px}
+.mini.on{background:var(--ambar-claro);border-color:var(--ambar)}
+.mini.passado{opacity:.45;text-decoration:line-through}
+.mini.mais{display:grid;place-items:center;color:var(--suave);font-weight:700}
+.mini-x{position:absolute;top:50%;right:4px;transform:translateY(-50%);border:0;background:var(--vermelho-claro);color:#ff8f87;border-radius:50%;width:26px;height:26px;cursor:pointer;font-weight:800;font-size:16px;line-height:1}
+/* Calendário */
+.cal{background:var(--card);border:1.5px solid var(--linha);border-radius:14px;padding:10px;margin:6px 0}
+.cal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal-nav{border:0;background:var(--verde-claro);color:var(--verde);width:42px;height:42px;border-radius:10px;font-size:24px;line-height:1;cursor:pointer}
+.cal-nav:disabled{opacity:.35;cursor:default}
+.cal-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal-sem{font-size:12px;font-weight:700;color:var(--suave);padding:4px 0}
+.cal-dia{border:0;background:var(--elev);border-radius:10px;height:42px;font-weight:600;font-size:15px;cursor:pointer;color:var(--texto)}
+.cal-dia.hoje{box-shadow:inset 0 0 0 2px var(--ambar)}
+.cal-dia.on{background:var(--verde);color:var(--verde-txt)}
+.cal-dia:disabled{background:transparent;color:#3d4c50;cursor:default}
+.campo{margin:10px 0}.campo .rot{display:block;font-size:13px;font-weight:600;color:var(--suave);margin-bottom:4px}
+.campo-data{width:100%;text-align:left;border:1.5px solid var(--linha);border-radius:12px;padding:11px 12px;background:var(--elev);min-height:46px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+/* Cartão de agente */
+.ag{display:flex;align-items:center;gap:10px}
+.avatar{flex:none;width:38px;height:38px;border-radius:50%;background:var(--verde-claro);color:var(--verde);display:grid;place-items:center;font-weight:700;font-size:14px}
+.ag-txt{flex:1;min-width:0}.ag-txt b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ag-txt small{color:var(--suave);font-size:12px}
+.selo{flex:none;font-size:12px;font-weight:700;color:var(--ambar-escuro);background:var(--ambar-claro);border-radius:999px;padding:3px 10px}
+.selo.perf{background:var(--verde);color:var(--verde-txt)}
+.turno-box{margin:12px 0 0 48px}
+.turno-box .hor{font-size:17px}
+.meta{color:var(--suave);font-size:14px;margin-top:1px}
+.rodape{margin:10px 0 0 48px;font-size:13px;color:var(--suave);display:flex;flex-wrap:wrap;gap:4px 12px}
+.rodape b{color:var(--texto);font-weight:600}
+.casa{margin:10px 0 0 48px;font-size:13px;color:var(--ambar-escuro);font-weight:600}
+.seg3{display:flex;background:var(--elev);border-radius:12px;padding:3px;gap:3px;margin-bottom:10px}
+.seg3 button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 4px;font-weight:600;font-size:14px;color:var(--suave);cursor:pointer}
+.seg3 button.on{background:var(--card);color:var(--texto);box-shadow:var(--sombra)}
+.seg3 small{font-weight:500;opacity:.8}
+/* Grade da Feira (2 colunas) */
+.grade-feira{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+@media (min-width:640px){.grade-feira{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cf{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--card);border:1.5px solid var(--linha);border-radius:16px;padding:14px 12px;cursor:pointer;min-height:118px;text-transform:uppercase;font-size:12.5px;line-height:1.3;color:var(--texto)}
+.cf-nome{font-size:12px;font-weight:400;color:var(--suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px}
+.cf-op,.cf-dia{font-size:14px;font-weight:800;color:var(--texto);overflow-wrap:anywhere;line-height:1.25}
+.cf-hora{font-size:12px;font-weight:400;color:var(--suave);text-transform:none;margin-top:2px}
+.cf.combina{background:#3d2c0c;border-color:var(--ambar)}
+.cf.combina .cf-nome,.cf.combina .cf-hora{color:#e5c690}
+.cf.perfeita{background:#10442f;border-color:var(--verde)}
+.cf.perfeita .cf-nome,.cf.perfeita .cf-hora{color:#a6dcc4}
+.cf:focus-visible{outline:3px solid var(--verde2);outline-offset:2px}
+.legenda{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;color:var(--suave);margin:12px 2px 0}
+.ponto{display:inline-block;width:12px;height:12px;border-radius:4px;margin-left:6px}
+.ponto.combina{background:#3d2c0c;border:1px solid var(--ambar);margin-left:0}.ponto.perfeita{background:#10442f;border:1px solid var(--verde)}
+.passos{counter-reset:p;padding:0;list-style:none}
+.passos li{counter-increment:p;position:relative;padding:0 0 12px 38px}
+.passos li:before{content:counter(p);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--verde);color:var(--verde-txt);font-weight:700;display:grid;place-items:center;font-size:13px}
+/* Botão central "Adicionar horário" */
+nav.baixo button.nav-add svg{background:var(--ambar);color:#2a1a00;border-radius:50%;width:46px;height:46px;padding:11px;margin-top:-18px;box-shadow:0 4px 14px rgba(0,0,0,.45);border:3px solid #0a1012}
+nav.baixo button.nav-add{color:var(--ambar)}
+nav.baixo button.nav-add.on svg{background:var(--ambar);box-shadow:0 0 0 3px rgba(242,165,65,.35)}
+/* Botão fixo de confirmação (Adicionar horário) */
+.confirma-fixo{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:15;margin:14px -14px 0;padding:12px 14px 10px;background:linear-gradient(to bottom,rgba(13,19,21,0),var(--fundo) 30%)}
+.btn-confirma{min-height:54px;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+/* Prévia do card antes de ofertar */
+.prev-card{display:flex;justify-content:center;margin-top:12px}
+.prev-card .cf{width:min(240px,70vw);cursor:default}
+/* Opções de troca maiores na parte 2 */
+.p-troca .minis{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
+.p-troca .mini{font-size:15.5px;padding:12px 44px 12px 14px;line-height:1.35}
+.p-troca .mini b{font-size:15px;margin-bottom:2px}
+.p-troca .mini-x{width:32px;height:32px;font-size:19px;right:8px}
+#prefsBox{margin-top:4px}
+#prefsBox>.sub{font-size:14px}
+/* Compartilhar */
+.btn-share{margin-top:12px;background:var(--azul-claro);color:#bcd5ff;border:1.5px solid #2c4568}
+.share-txt{margin:12px 0;min-height:230px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--elev);white-space:pre-wrap}
+.btn-zap{background:#25d366;color:#05230f;text-decoration:none;min-height:54px;font-size:16px}
+.share-img{display:block;width:100%;max-width:420px;margin:8px auto 0;border-radius:14px;border:1px solid var(--linha);-webkit-touch-callout:default;user-select:auto}
+a.btn.sec{text-decoration:none}
+/* Formulário em duas cores */
+.painel{border-radius:16px;padding:12px 12px 4px;margin:12px 0;border:1.5px solid}
+.painel-tit{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;margin-bottom:2px}
+.painel-tit span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px}
+.p-oferta{background:#10261f;border-color:#24604d}
+.p-oferta .painel-tit{color:var(--verde2)}.p-oferta .painel-tit span{background:var(--verde);color:var(--verde-txt)}
+.p-oferta .cal{background:#0d1f19;border-color:#24604d}
+.p-troca{background:#121c2e;border-color:#2c4568}
+.p-troca .painel-tit{color:#8bb8ff}.p-troca .painel-tit span{background:#8bb8ff;color:#0b1a33}
+.p-troca .opcao,.p-troca .cal{background:#0e1626;border-color:#2c4568}
+.p-troca .mini{background:#1a2740;border-color:#2c4568}.p-troca .mini b{color:#a9c8ff}
+.p-troca .btn.sec{color:#a9c8ff;border-color:#3a5a88}
+.p-troca .aviso.azul{background:#0e1626}
+.p-troca .opcao-tit{color:#a9c8ff}
+.p-troca .cal-nav{background:#1a2a45;color:#8bb8ff}
+.p-troca .cal-dia{background:#18233a}
+.p-troca .cal-dia.on{background:#8bb8ff;color:#0b1a33}
+.p-troca .cal-dia.hoje{box-shadow:inset 0 0 0 2px #5d8fd6}
+.p-troca .cal-dia:disabled{background:transparent}
+.p-troca .chip{background:#18233a;border-color:#2c4568}
+.p-troca .chip.on{background:#8bb8ff;border-color:#8bb8ff;color:#0b1a33}
+.p-troca .esc-card{background:#18233a;border-color:#2c4568}
+.p-troca .btn:not(.sec){background:#8bb8ff;color:#0b1a33}
+.p-troca .btn.perigo.sec{color:#a9c8ff;border-color:#3a5a88}
+.p-troca .mini-x{background:#22355a;color:#a9c8ff}
+.p-troca .sub{color:#9fb3d1}
+.esc-cards{display:flex;flex-wrap:wrap;gap:6px}
+.esc-card{border:1.5px solid var(--linha);background:var(--elev);color:var(--texto);border-radius:12px;padding:10px 12px;font-weight:600;font-size:14px;cursor:pointer;min-height:44px;text-align:left}
+.p-oferta .esc-card.on{background:var(--verde);border-color:var(--verde);color:var(--verde-txt)}
+.p-troca .esc-card.on{background:#8bb8ff;border-color:#8bb8ff;color:#0b1a33}
+.data-escolhida{font-weight:700;font-size:16px;margin:2px 2px 4px}
+.data-escolhida.vazia{font-weight:500;color:var(--suave);font-size:14px}
+/* Ofertas em calendário */
+.modo{display:flex;gap:6px;margin:10px 0 0}
+.modo button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--linha);background:transparent;color:var(--suave);border-radius:12px;padding:8px;font-weight:600;font-size:14px;cursor:pointer}
+.modo button.on{border-color:var(--verde);color:var(--verde);background:var(--verde-claro)}
+.ocal{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:8px 6px;margin:12px -6px 0}
+.ocal-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.odia{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;border:1.5px solid transparent;background:var(--elev);border-radius:10px;min-height:96px;padding:4px 3px;cursor:pointer;color:var(--texto);text-align:left;overflow:hidden}
+.odia-n{font-size:13px;font-weight:700;line-height:1;padding:1px 2px}
+.ochips{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ochip{display:block;border-radius:5px;padding:2px 3px;font-size:9.5px;line-height:1.15;font-weight:600;overflow:hidden;overflow-wrap:anywhere;hyphens:auto}
+.ochip b{display:block;font-weight:800;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}
+.ochip.c0{background:var(--verde);color:var(--verde-txt)}
+.ochip.c1{background:var(--ambar);color:#2a1a00}
+.ochip.c2{background:#334247;color:#d5dedc}
+.omais{font-size:10px;font-weight:700;color:var(--suave);padding:0 3px}
+.q0{background:var(--verde)}.q1{background:var(--ambar)}.q2{background:#334247}
+.odia.tem-comp{border-color:#2f7d60}.odia.tem-int{border-color:#7a5a22}
+.odia:not(.tem):not(.tem-comp):not(.tem-int){background:transparent;border-color:#1f2b2f}
+.odia:not(.tem):not(.tem-comp):not(.tem-int) .odia-n{color:#6f807d}
+.lq{display:inline-block;width:12px;height:12px;border-radius:4px;margin-left:8px}.legenda .lq:first-child{margin-left:0}
+.odia.hoje .odia-n{color:var(--ambar)}
+.odia.on{border-color:var(--texto);background:#26363b}
+.odia.passado{opacity:.35;cursor:default;min-height:40px}
+@media (min-width:600px){.odia{min-height:112px;padding:6px}.ochip{font-size:11.5px;padding:3px 5px}.odia-n{font-size:14px}}
+.ponto.outros{background:#3a4a4e;border:1px solid #556}
+.odia-tit{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:18px 2px 4px;scroll-margin-top:80px}
+.odia-tit b{font-size:17px}
+.ogrupo{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--suave);margin:14px 2px 0}
+.ogrupo span{width:10px;height:10px;border-radius:3px}
+.ogrupo small{font-weight:500}
+.ogrupo.g0{color:var(--verde2)}.ogrupo.g0 span{background:var(--verde)}
+.ogrupo.g1{color:var(--ambar-escuro)}.ogrupo.g1 span{background:var(--ambar)}
+.ogrupo.g2 span{background:#3a4a4e}
+/* Impressão */
+#impressao{display:none}
+.doc-imp{background:#fff;color:#111;font:12px/1.35 Arial,Helvetica,sans-serif;padding:16px;border-radius:8px}
+.doc-imp h1{font-size:18px;margin:0 0 2px}
+.doc-imp .imp-sub{color:#444;margin-bottom:10px}
+.doc-imp table{width:100%;border-collapse:collapse}
+.doc-imp th,.doc-imp td{border:1px solid #999;padding:5px 6px;text-align:left;vertical-align:top}
+.doc-imp th{background:#e8e8e8;font-size:11px}
+.doc-imp tr{page-break-inside:avoid}
+.doc-imp .imp-rod{margin-top:10px;color:#444;font-size:11px}
+.prev-imp{overflow:auto;max-height:60vh;border-radius:8px}
+.fichas{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.ficha{border:1px dashed #777;padding:10px;font-size:12px;line-height:1.5;page-break-inside:avoid}
+.ficha-url{font-size:9px;color:#444;word-break:break-all;margin-top:4px}
+@media print{
+  @page{size:A4;margin:12mm}
+  @page paisagem{size:A4 landscape;margin:12mm}
+  .paisagem{page:paisagem}
+  html,body{background:#fff!important;color:#111!important}
+  body>*:not(#impressao){display:none!important}
+  #impressao{display:block!important}
+  .doc-imp{padding:0;border-radius:0}
+}
+</style>
+</head>
+<body>
+<div id="raiz"><div class="carregando" style="min-height:100vh;align-items:center"><div class="giro"></div></div></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<div id="impressao"></div>
+
+<script>
+/* =========================================================
+   PERMUTA FÁCIL — interface
+   ========================================================= */
+var S = { token:null, usuario:null, config:{}, tela:null, naoLidas:0, despachos:0, offset:0, sub:{} };
+var DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+var DIAS_LONGOS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+var TURNO_NOME = { MANHA:'Manhã', TARDE:'Tarde', NOITE:'Noite' };
+var TURNO_MIN = { MANHA:'manhã', TARDE:'tarde', NOITE:'noite' };
+var ST_SOL = {
+  PENDENTE:['Aguardando resposta','t-azul'], RECUSADA:['Recusada','t-cinza'], CANCELADA:['Cancelada','t-cinza'],
+  EXPIRADA:['Expirada','t-cinza'], AGUARDANDO_GERENCIA:['Aguardando Gerência','t-ambar'], DESISTENCIA:['Desistência','t-cinza'],
+  DEFERIDA:['DEFERIDA','t-ok'], INDEFERIDA:['INDEFERIDA','t-alerta']
+};
+var ST_OF = { DISPONIVEL:['Em oferta','t-ok'], EM_PERMUTA:['Em permuta','t-ambar'], PERMUTADA:['Permutado','t-azul'], RETIRADA:['Oferta retirada','t-cinza'], EXPIRADA:['Expirado','t-cinza'] };
+
+/* ---------- Armazenamento local (pode não existir em alguns navegadores) ---------- */
+var memoria = {};
+function guardar(k, v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){ memoria[k]=v; } }
+function ler(k){ try{ return localStorage.getItem(k); }catch(e){ return memoria[k]||null; } }
+
+/* ---------- Comunicação com o servidor ---------- */
+var CFG = (typeof self!=='undefined' && self.PERMUTA_CONFIG) || {};
+function noGoogle(){ return !!(window.google && google.script && google.script.run); }
+function api(acao, dados){
+  return new Promise(function(ok, erro){
+    var tratar=function(r){
+      if(r && r.ok) return ok(r.dados);
+      var msg = (r && r.erro) || 'Falha desconhecida.';
+      if(r && r.codigo==='SESSAO'){ sairLocal(); toast(msg, true); return erro(new Error(msg)); }
+      if(r && r.codigo==='TROCAR_SENHA'){ S.usuario && (S.usuario.trocarSenha=true); telaTrocarSenha(true); return erro(new Error(msg)); }
+      erro(new Error(msg));
+    };
+    var semRede=function(){ erro(new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.')); };
+    if(noGoogle()){
+      google.script.run.withSuccessHandler(tratar).withFailureHandler(semRede).api(acao, S.token, dados || {});
+      return;
+    }
+    if(!CFG.api || !/^https:\/\/script\.google\.com\//.test(CFG.api)) return erro(new Error('Aplicativo sem o endereço do servidor. Confira o arquivo config.js.'));
+    fetch(CFG.api, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({acao:acao, token:S.token, dados:dados||{}}) })
+      .then(function(r){ return r.json(); }).then(tratar, semRede);
+  });
+}
+
+/* ---------- Utilidades ---------- */
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function $(s, r){ return (r||document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function dow(data){ var p=data.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]).getDay(); }
+function fmtDia(data){ if(!data) return ''; return DIAS[dow(data)]+' '+data.slice(8,10)+'/'+data.slice(5,7); }
+function fmtHor(h){ return fmtDia(h.data)+' · '+h.inicio+'–'+h.fim; }
+function tsBR(ts){ if(!ts) return ''; return ts.slice(8,10)+'/'+ts.slice(5,7)+' '+ts.slice(11,16); }
+function parseLocal(ts){ var p=ts.replace(' ','T').split(/[-T:]/).map(Number); return new Date(p[0],p[1]-1,p[2],p[3]||0,p[4]||0,p[5]||0); }
+function agoraServidor(){ return new Date(Date.now()+S.offset); }
+function hojeISO(){ var d=agoraServidor(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function quantoFalta(ts){
+  var ms = parseLocal(ts) - agoraServidor();
+  var neg = ms<0; ms=Math.abs(ms);
+  var h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000);
+  var t = h>=24 ? Math.floor(h/24)+'d '+(h%24)+'h' : (h? h+'h ':'')+m+'min';
+  return { vencido:neg, texto:t };
+}
+function ordinal(n){ return n+'º'; }
+function ordinalF(n){ return n+'ª'; }
+function turnoDe(hora){
+  var m=function(h){var p=String(h).split(':');return +p[0]*60+(+p[1]||0);};
+  var x=m(hora), a=m(S.config.inicioManha||'05:00'), b=m(S.config.inicioTarde||'12:00'), c=m(S.config.inicioNoite||'18:00');
+  if(x>=a&&x<b) return 'MANHA'; if(x>=b&&x<c) return 'TARDE'; return 'NOITE';
+}
+function tagTurno(t){ return '<span class="tag">'+(TURNO_NOME[t]||t)+'</span>'; }
+function iniciais(n){ var p=String(n||'').trim().split(/\s+/); return ((p[0]||'')[0]||'').toUpperCase()+((p.length>1?p[p.length-1][0]:'')||'').toUpperCase(); }
+function metaHor(h){ return esc(h.escala||'')+(h.escala&&h.turno?' · ':'')+(h.turno?TURNO_NOME[h.turno]:''); }
+function tagSt(st, mapa){ var x=mapa[st]||[st,'t-cinza']; return '<span class="tag '+x[1]+'">'+esc(x[0])+'</span>'; }
+function juntaOu(lista){ if(lista.length<=1) return lista.join(''); return lista.slice(0,-1).join(', ')+' ou '+lista[lista.length-1]; }
+var DIAS_FEIRA=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+function nomeTurno(t){ return t ? TURNO_NOME[t] : 'Qualquer turno'; }
+function fmtHorE(h){ return (h.escala ? h.escala+' · ' : '')+fmtHor(h); }
+function textoOpcao(p){ return (p.escala||'Qualquer escala')+' - '+p.data.slice(8,10)+'/'+p.data.slice(5,7)+' - '+DIAS_FEIRA[dow(p.data)]+' - '+nomeTurno(p.turno); }
+/** Mini-card de uma opção de troca: ESCALA / 14/12 - Segunda-feira - Tarde */
+function miniCard(p, o){
+  o=o||{};
+  return '<div class="mini'+(o.on?' on':'')+(o.rem!=null?' rem':'')+(p.data<hojeISO()?' passado':'')+'" title="'+esc(textoOpcao(p))+'"><b>'+esc(p.escala||'Qualquer escala')+'</b>'+
+    p.data.slice(8,10)+'/'+p.data.slice(5,7)+' - '+DIAS_FEIRA[dow(p.data)]+' - '+nomeTurno(p.turno)+
+    (o.rem!=null?'<button type="button" class="mini-x" data-a="remOpcao" data-i="'+o.rem+'" aria-label="Remover opção">×</button>':'')+'</div>';
+}
+/** Lista de mini-cards. limite: quantos mostrar; destaque(p): marca as opções que interessam ao usuário. */
+function textoPrefs(prefs, limite, destaque){
+  if(!prefs||!prefs.length) return '<div class="sub" style="margin-top:4px">Aceita qualquer horário</div>';
+  var l=prefs.map(function(p){ return {p:p, on:!!(destaque&&destaque(p))}; });
+  if(limite && l.length>limite) l=l.slice().sort(function(a,b){ return (b.on?1:0)-(a.on?1:0); });
+  var extra = limite && l.length>limite ? l.length-limite : 0;
+  if(extra) l=l.slice(0,limite);
+  return '<div class="minis">'+l.map(function(x){ return miniCard(x.p,{on:x.on}); }).join('')+(extra?'<div class="mini mais">+'+extra+' opç'+(extra>1?'ões':'ão')+'</div>':'')+'</div>';
+}
+/** A opção p aceita o horário h? */
+function prefCasa(p, h){ return p.data===h.data && (!p.turno||p.turno===h.turno) && (!p.escala||p.escala===h.escala); }
+/** Retorna {opcao: n} se o horário atende às opções (0 = aceita qualquer). */
+function atende(prefs, h){
+  if(!prefs||!prefs.length) return {opcao:0};
+  for(var i=0;i<prefs.length;i++) if(prefCasa(prefs[i],h)) return {opcao:i+1};
+  return null;
+}
+function toast(msg, erro){
+  var t=$('#toast'); t.innerHTML='<div class="toast'+(erro?' erro':'')+'">'+esc(msg)+'</div>';
+  clearTimeout(toast._t); toast._t=setTimeout(function(){t.innerHTML='';}, erro?5200:3200);
+}
+function carregando(){ return '<div class="carregando"><div class="giro"></div></div>'; }
+function trava(btn, on){ if(!btn) return; btn.disabled=on; if(on){btn._t=btn.innerHTML; btn.innerHTML='Aguarde…';} else if(btn._t){btn.innerHTML=btn._t;} }
+
+/* ---------- Folha (janela inferior) ---------- */
+function abrirFolha(html){
+  $('#modal').innerHTML='<div class="fundo-modal" data-a="fecharFundo"><div class="folha" role="dialog"><div class="puxador"></div>'+html+'</div></div>';
+  document.body.style.overflow='hidden';
+}
+function fecharFolha(){ $('#modal').innerHTML=''; document.body.style.overflow=''; }
+function confirmar(titulo, texto, rotulo, perigo){
+  return new Promise(function(ok){
+    abrirFolha('<h2>'+esc(titulo)+'</h2><p>'+texto+'</p><div class="btns"><button class="btn sec" id="cNao">Voltar</button><button class="btn '+(perigo?'perigo':'')+'" id="cSim">'+esc(rotulo||'Confirmar')+'</button></div>');
+    $('#cNao').onclick=function(){fecharFolha();ok(false);};
+    $('#cSim').onclick=function(){fecharFolha();ok(true);};
+  });
+}
+
+/* ---------- Ícones ---------- */
+var IC = {
+  feira:'<path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M9 20v-5h6v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  relogio:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  troca:'<path d="M5 8h13l-3-3M19 16H6l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  sino:'<path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15L6 16zM10 20a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  pessoa:'<circle cx="12" cy="8" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  carimbo:'<path d="M9 4h6l-1 7h-4L9 4zM5 14h14v3H5zM7 20h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  lista:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  grafico:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  grupo:'<circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 19c.8-3.4 3.2-4.8 6-4.8s5.2 1.4 6 4.8M16 5.2a3 3 0 010 5.6M18 14.5c1.6.6 2.6 2 3 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  impressora:'<path d="M7 9V4h10v5M7 17H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 14h10v6H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  share:'<circle cx="18" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="19" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  plus:'<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  mais:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>'
+};
+function svg(n, w){ return '<svg viewBox="0 0 24 24" '+(w?'width="'+w+'" height="'+w+'"':'')+'>'+IC[n]+'</svg>'; }
+
+/* ---------- Menus por nível ---------- */
+function menus(){
+  var n=S.usuario.nivel;
+  if(n==='AGENTE') return [['feira','Ofertas','feira'],['horarios','Meus horários','relogio'],['adicionar','Adicionar horário','plus'],['pedidos','Pedidos','troca'],['perfil','Perfil','pessoa']];
+  if(n==='GERENCIA') return [['despachos','Despachos','carimbo'],['historico','Histórico','lista'],['perfil','Perfil','pessoa']];
+  return [['despachos','Despachos','carimbo'],['permutas','Permutas','troca'],['usuarios','Usuários','grupo'],['registro','Registro','lista'],['mais','Mais','mais']];
+}
+
+/* =========================================================
+   INÍCIO / LOGIN
+   ========================================================= */
+function iniciar(){
+  try{ var q=new URLSearchParams(location.search).get('oferta'); if(q){ S.abrirOfertaId=q; if(history.replaceState) history.replaceState(null,'',location.pathname); } }catch(e){}
+  try{ if(window.google && google.script && google.script.url) google.script.url.getLocation(function(loc){ var id=loc&&loc.parameter&&loc.parameter.oferta; if(id){ S.abrirOfertaId=id; if(S.usuario&&S.usuario.nivel==='AGENTE'&&$('#conteudo')) ir('feira'); } }); }catch(e){}
+  S.token = ler('feira_token');
+  if(!S.token) return telaLogin();
+  api('estado').then(function(r){ aplicarEstado(r); if(r.usuario.trocarSenha) return telaTrocarSenha(true); montarApp(); })
+    .catch(function(e){ if(!S.token) return; telaLogin(e.message); });
+}
+function aplicarEstado(r){
+  S.usuario=r.usuario; S.config=r.config||{}; S.url=r.url||''; S.naoLidas=r.naoLidas||0; S.despachos=r.despachosPendentes||0; S.escalas=r.escalas||[];
+  if(r.agora) S.offset = parseLocal(r.agora) - Date.now();
+}
+function telaLogin(msg){
+  fecharFolha();
+  $('#raiz').innerHTML =
+   '<div class="login"><div class="logo">'+svg('troca',38).replace('<svg','<svg style="color:#04261b"')+'</div>'+
+   '<h1>Permuta Fácil</h1><div class="sub" style="margin-bottom:18px">Permuta de horários de trabalho</div>'+
+   (msg?'<div class="aviso verm">'+esc(msg)+'</div>':'')+
+   '<form id="fLogin"><label class="campo"><span>Matrícula</span><input type="text" id="lMat" autocomplete="username" autocapitalize="characters" inputmode="text" required></label>'+
+   '<label class="campo"><span>Senha</span><input type="password" id="lSenha" autocomplete="current-password" required></label>'+
+   '<button class="btn bloco" id="lBtn">Entrar</button></form>'+
+   '<p class="sub" style="text-align:center;margin-top:18px"><b>Primeiro acesso?</b> A senha é a sua matrícula seguida de @ (ex.: 26@).<br>Esqueceu a senha? Procure o Gestor do sistema.</p></div>';
+  $('#fLogin').onsubmit=function(ev){
+    ev.preventDefault(); var b=$('#lBtn'); trava(b,true);
+    api('login',{matricula:$('#lMat').value, senha:$('#lSenha').value}).then(function(r){
+      S.token=r.token; guardar('feira_token', r.token);
+      return api('estado').then(function(e){ aplicarEstado(e); if(e.usuario.trocarSenha) return telaTrocarSenha(true); montarApp(); });
+    }).catch(function(e){ trava(b,false); toast(e.message,true); });
+  };
+}
+function telaTrocarSenha(obrigatoria){
+  var html='<h2>'+(obrigatoria?'Crie sua senha':'Trocar senha')+'</h2>'+
+   (obrigatoria?'<div class="aviso azul">Primeiro acesso ou senha redefinida: crie uma senha pessoal (mínimo 6 caracteres). Em "senha atual", use a senha inicial: <b>sua matrícula seguida de @</b> (ex.: 26@).</div>':'')+
+   '<form id="fSenha"><label class="campo"><span>Senha atual</span><input type="password" id="sAtual" autocomplete="current-password" required></label>'+
+   '<label class="campo"><span>Nova senha</span><input type="password" id="sNova" autocomplete="new-password" minlength="6" required></label>'+
+   '<label class="campo"><span>Repita a nova senha</span><input type="password" id="sNova2" autocomplete="new-password" minlength="6" required></label>'+
+   '<button class="btn bloco" id="sBtn">Salvar nova senha</button></form>'+
+   (obrigatoria?'<p style="text-align:center"><a href="#" data-a="sair">Sair</a></p>':'');
+  if(obrigatoria){ fecharFolha(); $('#raiz').innerHTML='<div class="login">'+html+'</div>'; }
+  else abrirFolha(html);
+  $('#fSenha').onsubmit=function(ev){
+    ev.preventDefault();
+    if($('#sNova').value!==$('#sNova2').value) return toast('As senhas novas não conferem.',true);
+    var b=$('#sBtn'); trava(b,true);
+    api('trocarSenha',{atual:$('#sAtual').value, nova:$('#sNova').value}).then(function(r){
+      S.token=r.token; guardar('feira_token',r.token); S.usuario=r.usuario; toast('Senha alterada.');
+      if(obrigatoria) return api('estado').then(function(e){ aplicarEstado(e); montarApp(); });
+      fecharFolha();
+    }).catch(function(e){ trava(b,false); toast(e.message,true); });
+  };
+}
+function sairLocal(){ S.token=null; S.usuario=null; guardar('feira_token',null); clearInterval(S.pulso); telaLogin(); }
+
+/* =========================================================
+   ESTRUTURA DO APLICATIVO
+   ========================================================= */
+function montarApp(){
+  var m=menus();
+  if(S.abrirOfertaId && S.usuario.nivel==='AGENTE') S.tela='feira';
+  $('#raiz').innerHTML =
+    '<header class="topo"><div class="marca"><b>Permuta Fácil</b><small>'+esc(S.usuario.nome)+' · '+esc(S.usuario.matricula)+(S.config.unidade?' · '+esc(S.config.unidade):'')+'</small></div>'+
+    '<button class="sino" data-a="ir" data-t="avisos" aria-label="Avisos">'+svg('sino',22)+'<span class="bolha oculto" id="bSino"></span></button></header>'+
+    '<main id="conteudo"></main>'+
+    '<nav class="baixo">'+m.map(function(x){ return '<button data-a="ir" data-t="'+x[0]+'" id="nav_'+x[0]+'"'+(x[0]==='adicionar'?' class="nav-add"':'')+'>'+svg(x[2])+x[1]+(x[0]==='despachos'||x[0]==='avisos'?'<span class="bolha oculto" id="b_'+x[0]+'"></span>':'')+'</button>'; }).join('')+'</nav>';
+  atualizarBolhas();
+  ir(S.tela && m.some(function(x){return x[0]===S.tela;}) ? S.tela : m[0][0]);
+  Push.renovar();
+  clearInterval(S.pulso);
+  S.pulso=setInterval(function(){ if(document.hidden||!S.token) return; api('pulso').then(function(r){ S.naoLidas=r.naoLidas; if(r.despachosPendentes!=null) S.despachos=r.despachosPendentes; atualizarBolhas(); }).catch(function(){}); }, 60000);
+}
+function atualizarBolhas(){
+  var pares=[['bSino',S.naoLidas],['b_avisos',S.naoLidas],['b_despachos',S.despachos]];
+  pares.forEach(function(p){ var el=document.getElementById(p[0]); if(!el) return; el.textContent=p[1]>99?'99+':p[1]; el.classList.toggle('oculto',!p[1]); });
+}
+var TELAS = {};
+function ir(t){
+  S.tela=t;
+  $$('nav.baixo button').forEach(function(b){ b.classList.toggle('on', b.dataset.t===t || (t in MAIS_SUB && b.dataset.t==='mais')); });
+  window.scrollTo(0,0);
+  var c=$('#conteudo'); if(!c) return;
+  c.innerHTML=carregando();
+  (TELAS[t]||TELAS.avisos)(c);
+}
+var MAIS_SUB = { relatorio:1, config:1, avisos:1, perfil:1, feiraGestor:1, escalas:1 };
+
+/* =========================================================
+   AGENTE — FEIRA
+   ========================================================= */
+TELAS.feira = function(c){
+  api('feira').then(function(r){ S.sub.feira=r; if(S.sub.feiraComparar && !r.minhas.some(function(o){return o.id===S.sub.feiraComparar;})) S.sub.feiraComparar=''; desenharFeira();
+    if(S.abrirOfertaId){ var id=S.abrirOfertaId; S.abrirOfertaId=null;
+      var alvo=r.outras.filter(function(o){return o.id===id;})[0];
+      if(alvo){ S.sub.calDia=alvo.data; S.sub.calMes=alvo.data.slice(0,7); desenharFeira(); abrirOferta(id); }
+      else if(r.minhas.some(function(o){return o.id===id;})) toast('Este link é da sua própria oferta.');
+      else toast('Esta oferta não está mais disponível.',true);
+    } })
+    .catch(function(e){ c.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+};
+function avaliar(outra, minhas){
+  // melhor combinação entre a oferta de outro agente e os meus horários
+  var melhor=null;
+  minhas.forEach(function(m){
+    var mim=atende(m.preferencias, outra); if(!mim) return;
+    var ele=atende(outra.preferencias, m);
+    var pont=(ele?100:0)+(mim.opcao?10:1);
+    if(!melhor||pont>melhor.pont) melhor={pont:pont, minha:m, mim:mim, ele:ele};
+  });
+  return melhor;
+}
+function desenharFeira(){
+  var c=$('#conteudo'); if(!c||S.tela!=='feira') return;
+  var r=S.sub.feira, minhas=r.minhas, cmp=S.sub.feiraComparar||'', filtro=S.sub.feiraFiltro||'todos', busca=(S.sub.feiraBusca||'').toLowerCase(), fEsc=S.sub.feiraEscala||'';
+  var base = cmp ? minhas.filter(function(o){return o.id===cmp;}) : minhas;
+  var lista = r.outras.filter(function(o){ return (!busca || (o.nome+' '+o.matricula).toLowerCase().indexOf(busca)>=0) && (!fEsc || o.escala===fEsc); })
+    .map(function(o){ return { o:o, m: base.length? avaliar(o, base) : null }; });
+  var combinam = lista.filter(function(x){ return x.m; });
+  var perfeitas = combinam.filter(function(x){ return x.m.ele; });
+  if(filtro==='combina') lista=combinam; if(filtro==='perfeita') lista=perfeitas;
+  var dest = lista.filter(function(x){return x.m;}).sort(function(a,b){ return b.m.pont-a.m.pont || (a.o.data+a.o.inicio).localeCompare(b.o.data+b.o.inicio); });
+  var resto = lista.filter(function(x){return !x.m;});
+
+  var h='<h2>Ofertas</h2>';
+  if(!minhas.length){
+    h+='<div class="aviso">Para propor uma troca, primeiro oferte o horário que você quer trocar.<div class="btns"><button class="btn ambar" data-a="novoHorario">+ Ofertar meu horário</button></div></div>';
+  }
+  h+='<div class="seg3">'+[['todos','Todos',r.outras.length],['combina','Tenho interesse',combinam.length],['perfeita','Compatível',perfeitas.length]].map(function(f){
+       return '<button class="'+(filtro===f[0]?'on':'')+'" data-a="filtroFeira" data-f="'+f[0]+'">'+f[1]+' <small>'+f[2]+'</small></button>'; }).join('')+'</div>'+
+     '<div class="duas"><select id="fEsc" aria-label="Filtrar por escala"><option value="">Todas as escalas</option>'+(S.escalas||[]).map(function(n){ return '<option'+(n===fEsc?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select>'+
+     '<input type="search" id="fBusca" placeholder="Buscar agente" value="'+esc(S.sub.feiraBusca||'')+'"></div>';
+  var modo=S.sub.feiraModo||'cal';
+  h+='<div class="modo"><button class="'+(modo==='cal'?'on':'')+'" data-a="modoFeira" data-m="cal">'+svg('cal',18)+' Calendário</button><button class="'+(modo==='lista'?'on':'')+'" data-a="modoFeira" data-m="lista">'+svg('lista',18)+' Lista</button></div>';
+  if(modo==='cal'){
+    h+=calendarioOfertas(lista);
+  } else {
+    if(dest.length||resto.length){
+      h+='<div class="grade-feira">'+dest.concat(resto).map(cartaoFeira).join('')+'</div>';
+      if(dest.length) h+='<div class="legenda"><span class="ponto combina"></span>Tenho interesse <span class="ponto perfeita"></span>Compatível (os dois querem a troca)</div>';
+    }
+    if(!lista.length) h+='<div class="vazio">Nenhum horário encontrado'+(filtro!=='todos'||fEsc?' com este filtro':'')+'.</div>';
+  }
+  c.innerHTML=h;
+  $('#fEsc').onchange=function(){ S.sub.feiraEscala=this.value; desenharFeira(); };
+  var bu=$('#fBusca'); bu.oninput=function(){ S.sub.feiraBusca=bu.value; clearTimeout(bu._t); bu._t=setTimeout(function(){ desenharFeira(); var n=$('#fBusca'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); },350); };
+}
+/* ---------- Ofertas em calendário ---------- */
+function rankOferta(x){ return x.m ? (x.m.ele ? 0 : 1) : 2; }
+/** Nome curto da operação para caber no calendário: tira o prefixo "Operação"/"Op." */
+function opCurta(n){ return String(n||'').replace(/^\s*(opera[çc][ãa]o|op\.?)\s+/i,''); }
+function chipsDia(l){
+  if(!l.length) return '';
+  var ord=l.slice().sort(function(a,b){ return rankOferta(a)-rankOferta(b) || a.o.inicio.localeCompare(b.o.inicio); });
+  var max=3, vis=ord.slice(0,max);
+  return '<span class="ochips">'+vis.map(function(x){
+    return '<span class="ochip c'+rankOferta(x)+'"><b>'+esc(opCurta(x.o.escala))+'</b>'+TURNO_NOME[x.o.turno]+'</span>';
+  }).join('')+(ord.length>max?'<span class="omais">+'+(ord.length-max)+'</span>':'')+'</span>';
+}
+function calendarioOfertas(lista){
+  var porDia={};
+  lista.forEach(function(x){ (porDia[x.o.data]=porDia[x.o.data]||[]).push(x); });
+  var dias=Object.keys(porDia).sort();
+  var hoje=hojeISO();
+  // dia selecionado: o escolhido, ou o primeiro com compatível, ou com interesse, ou com oferta
+  var sel=S.sub.calDia;
+  if(!sel || (!porDia[sel] && sel<hoje)){
+    sel = dias.filter(function(d){ return porDia[d].some(function(x){return rankOferta(x)===0;}); })[0]
+       || dias.filter(function(d){ return porDia[d].some(function(x){return rankOferta(x)===1;}); })[0]
+       || dias[0] || hoje;
+    S.sub.calDia=sel;
+  }
+  var mes=S.sub.calMes||sel.slice(0,7); S.sub.calMes=mes;
+  var y=+mes.slice(0,4), m=+mes.slice(5,7), primeiro=new Date(y,m-1,1).getDay(), ndias=new Date(y,m,0).getDate();
+  var h='<div class="ocal"><div class="cal-top"><button type="button" class="cal-nav" data-a="ocalMes" data-d="-1" aria-label="Mês anterior"'+(mes<=hoje.slice(0,7)?' disabled':'')+'>‹</button><b>'+MESES[m-1]+' de '+y+'</b><button type="button" class="cal-nav" data-a="ocalMes" data-d="1" aria-label="Próximo mês">›</button></div>'+
+    '<div class="ocal-grade">'+['D','S','T','Q','Q','S','S'].map(function(x){return '<span class="cal-sem">'+x+'</span>';}).join('');
+  for(var i=0;i<primeiro;i++) h+='<span></span>';
+  for(var d=1;d<=ndias;d++){
+    var dt=iso(y,m,d), l=porDia[dt]||[];
+    var n=[0,0,0]; l.forEach(function(x){ n[rankOferta(x)]++; });
+    var cls='odia'+(dt===sel?' on':'')+(dt===hoje?' hoje':'')+(dt<hoje?' passado':'')+(n[0]?' tem-comp':n[1]?' tem-int':l.length?' tem':'');
+    h+='<button type="button" class="'+cls+'" data-a="ocalDia" data-d="'+dt+'"'+(dt<hoje?' disabled':'')+' aria-label="'+d+' de '+MESES[m-1]+': '+l.length+' oferta(s)">'+
+      '<span class="odia-n">'+d+'</span>'+
+      chipsDia(l)+
+      '</button>';
+  }
+  h+='</div><div class="legenda" style="margin-top:10px"><i class="lq q0"></i>Compatível <i class="lq q1"></i>Tenho interesse <i class="lq q2"></i>Outras</div></div>';
+  // lista do dia
+  var doDia=(porDia[sel]||[]).slice().sort(function(a,b){ return rankOferta(a)-rankOferta(b) || a.o.inicio.localeCompare(b.o.inicio); });
+  h+='<div class="odia-tit"><b>'+DIAS_FEIRA[dow(sel)]+', '+sel.slice(8,10)+' de '+MESES[+sel.slice(5,7)-1].toLowerCase()+'</b><span class="sub">'+(doDia.length?doDia.length+' oferta'+(doDia.length>1?'s':''):'Nenhuma oferta')+'</span></div>';
+  if(!doDia.length){
+    var prox=dias.filter(function(x){return x>sel;})[0];
+    h+='<div class="vazio" style="padding:18px 10px">Nenhuma oferta neste dia.'+(prox?'<div style="margin-top:10px"><button class="btn sec peq" data-a="ocalDia" data-d="'+prox+'">Ir para o próximo dia com oferta ('+prox.slice(8,10)+'/'+prox.slice(5,7)+')</button></div>':'')+'</div>';
+    return h;
+  }
+  var grupos=[[0,'Compatíveis'],[1,'Tenho interesse'],[2,'Outras ofertas']];
+  grupos.forEach(function(g){
+    var l=doDia.filter(function(x){return rankOferta(x)===g[0];}); if(!l.length) return;
+    h+='<div class="ogrupo g'+g[0]+'"><span></span>'+g[1]+' <small>'+l.length+'</small></div><div class="grade-feira" style="margin-top:6px">'+l.map(cartaoFeira).join('')+'</div>';
+  });
+  return h;
+}
+
+function cartaoAgente(nome, matricula, selo){
+  return '<div class="ag"><span class="avatar" aria-hidden="true">'+esc(iniciais(nome))+'</span><div class="ag-txt"><b>'+esc(nome)+'</b><small>mat. '+esc(matricula)+'</small></div>'+(selo||'')+'</div>';
+}
+function horasBR(i,f){ var h=function(x){ var p=x.split(':'); return (+p[0])+'h'+(p[1]!=='00'?p[1]:''); }; return h(i)+' às '+h(f); }
+function cartaoFeira(x){
+  var o=x.o, m=x.m;
+  var cls='cf'+(m?(m.ele?' perfeita':' combina'):'');
+  return '<button class="'+cls+'" data-a="abrirOferta" data-id="'+o.id+'">'+
+    '<span class="cf-nome">AGENTE '+esc(o.matricula)+'</span>'+
+    '<span class="cf-op">'+esc(o.escala)+'</span>'+
+    '<span class="cf-dia">'+DIAS_FEIRA[dow(o.data)]+' - '+TURNO_NOME[o.turno]+'</span>'+
+    '<span class="cf-hora">'+o.data.slice(8,10)+'/'+o.data.slice(5,7)+' - '+horasBR(o.inicio,o.fim)+'</span></button>';
+}
+function abrirOferta(id){
+  var r=S.sub.feira, o=r.outras.filter(function(x){return x.id===id;})[0]; if(!o) return;
+  var minhas=r.minhas, prim=o.nome.split(' ')[0];
+  var opcoes=minhas.map(function(m){ return { m:m, ele:atende(o.preferencias,m), mim:atende(m.preferencias,o) }; })
+    .sort(function(a,b){ return (b.ele?1:0)-(a.ele?1:0) || (a.m.data+a.m.inicio).localeCompare(b.m.data+b.m.inicio); });
+  var meuServe=function(p){ return minhas.some(function(h){ return prefCasa(p,h); }); };
+  var h=cartaoAgente(o.nome, o.matricula)+
+    '<div class="turno-box" style="margin-bottom:4px"><div class="hor" style="font-size:20px">'+esc(fmtHor(o))+'</div><div class="meta">'+metaHor(o)+'</div></div>'+
+    '<div class="card" style="margin-top:12px"><b>'+esc(prim)+' aceita em troca</b>'+textoPrefs(o.preferencias, null, meuServe)+
+    (o.preferencias.length&&minhas.length?'<div class="sub" style="margin-top:6px">Em destaque: opções que você tem em oferta.</div>':'')+
+    (o.observacao?'<div style="margin-top:6px">💬 '+esc(o.observacao)+'</div>':'')+'</div>'+
+    '<div id="filaBox">'+carregando()+'</div>';
+  if(o.jaPedi){
+    h+='<div class="aviso verde">Você já enviou uma proposta para este horário. Acompanhe em <b>Pedidos › Enviados</b>.</div><button class="btn sec bloco" data-a="fechar">Fechar</button>';
+  } else if(!minhas.length){
+    h+='<div class="aviso">Para propor esta troca, primeiro oferte o horário de onde você quer sair.</div><div class="btns"><button class="btn sec" data-a="fechar">Fechar</button><button class="btn ambar" data-a="novoHorario">+ Ofertar meu horário</button></div>';
+  } else {
+    h+='<h3>De qual horário seu você sai?</h3>'+opcoes.map(function(x,i){
+      return '<label class="radio'+(i===0?' on':'')+'"><input type="radio" name="origem" value="'+x.m.id+'"'+(i===0?' checked':'')+'><div><div class="hor" style="font-size:15px">'+esc(fmtHor(x.m))+'</div><div class="meta">'+metaHor(x.m)+'</div>'+
+        (x.ele?'<div class="sub">★ '+esc(prim)+' aceita este</div>':'<div class="sub">Não está nas opções de '+esc(prim)+' (ele pode aceitar mesmo assim)</div>')+
+        (x.mim?'':'<div class="sub">Obs.: este horário dele não está nas suas opções de troca</div>')+'</div></label>';
+    }).join('')+
+    '<div class="btns"><button class="btn sec" data-a="fechar">Voltar</button><button class="btn" id="btnPropor">Enviar proposta</button></div>';
+  }
+  abrirFolha(h);
+  $$('.radio').forEach(function(l){ l.onclick=function(){ $$('.radio').forEach(function(z){z.classList.remove('on');}); l.classList.add('on'); }; });
+  api('previaSolicitacao',{alvoId:id}).then(function(p){
+    var box=$('#filaBox'); if(!box) return;
+    if(!p.fila.length){ box.innerHTML='<div class="aviso verde">Ninguém pediu este horário ainda. Sua proposta será a <b>1ª</b>.</div>'; return; }
+    box.innerHTML='<div class="aviso">Já existe'+(p.fila.length>1?'m':'')+' <b>'+p.fila.length+' solicitaç'+(p.fila.length>1?'ões':'ão')+' anterior'+(p.fila.length>1?'es':'')+'</b> para este horário:'+
+      '<ul class="fila">'+p.fila.map(function(f){ return '<li><b>'+ordinalF(f.posicao)+'</b> — '+esc(f.nome)+' (mat. '+esc(f.matricula)+') ofereceu <b>'+esc(f.horario)+'</b>'+(f.souEu?' <i>(você)</i>':'')+'</li>'; }).join('')+'</ul>'+
+      (o.jaPedi?'':'Se enviar agora, sua proposta será a <b>'+ordinalF(p.minhaPosicao)+'</b> da fila.')+'</div>';
+  }).catch(function(e){ var box=$('#filaBox'); if(box) box.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+  var b=$('#btnPropor');
+  if(b) b.onclick=function(){
+    var origem=($('input[name=origem]:checked')||{}).value; if(!origem) return toast('Escolha o seu horário.',true);
+    trava(b,true);
+    api('solicitar',{alvoId:id, origemId:origem}).then(function(s){
+      fecharFolha(); toast('Proposta enviada! Você é o '+ordinal(s.posicao||s.ordem)+' da fila.'); ir('feira');
+    }).catch(function(e){ trava(b,false); toast(e.message,true); });
+  };
+}
+
+/* =========================================================
+   CALENDÁRIO
+   ========================================================= */
+var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+S.cal={};
+function calNovo(id, cfg){
+  cfg=cfg||{};
+  var ini=(cfg.sel&&cfg.sel[0])||hojeISO();
+  S.cal[id]={ mes:ini.slice(0,7), sel:(cfg.sel||[]).slice(), multi:!!cfg.multi, min:cfg.min||hojeISO(), onChange:cfg.onChange };
+  return '<div class="cal" id="cal_'+id+'"></div>';
+}
+function iso(y,m,d){ return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
+function calDesenhar(id){
+  var c=S.cal[id], el=$('#cal_'+id); if(!c||!el) return;
+  var y=+c.mes.slice(0,4), m=+c.mes.slice(5,7), primeiro=new Date(y,m-1,1).getDay(), ndias=new Date(y,m,0).getDate(), hoje=hojeISO();
+  var podeVoltar = c.mes > c.min.slice(0,7);
+  var h='<div class="cal-top"><button type="button" class="cal-nav" data-a="calMes" data-cal="'+id+'" data-d="-1" aria-label="Mês anterior"'+(podeVoltar?'':' disabled')+'>‹</button><b>'+MESES[m-1]+' de '+y+'</b><button type="button" class="cal-nav" data-a="calMes" data-cal="'+id+'" data-d="1" aria-label="Próximo mês">›</button></div>'+
+    '<div class="cal-grade">'+['D','S','T','Q','Q','S','S'].map(function(x){return '<span class="cal-sem">'+x+'</span>';}).join('');
+  for(var i=0;i<primeiro;i++) h+='<span></span>';
+  for(var d=1;d<=ndias;d++){
+    var x=iso(y,m,d);
+    h+='<button type="button" class="cal-dia'+(c.sel.indexOf(x)>=0?' on':'')+(x===hoje?' hoje':'')+'" data-a="calDia" data-cal="'+id+'" data-d="'+x+'"'+(x<c.min?' disabled':'')+' aria-label="'+DIAS_FEIRA[new Date(y,m-1,d).getDay()]+', '+d+' de '+MESES[m-1]+'">'+d+'</button>';
+  }
+  h+='</div>';
+  if(c.multi) h+='<div class="sub" style="margin-top:6px">'+(c.sel.length? '<b>'+c.sel.length+'</b> dia'+(c.sel.length>1?'s':'')+' marcado'+(c.sel.length>1?'s':'')+': '+c.sel.slice().sort().map(function(z){return z.slice(8,10)+'/'+z.slice(5,7);}).join(', ') : 'Toque nos dias que você aceita. Pode marcar vários, inclusive de outros meses.')+'</div>';
+  el.innerHTML=h;
+}
+function dataLonga(d){ return DIAS_FEIRA[dow(d)]+', '+d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4); }
+
+/* =========================================================
+   AGENTE — MEUS HORÁRIOS
+   ========================================================= */
+TELAS.horarios = function(c){
+  api('minhasOfertas').then(function(lista){
+    S.sub.minhas=lista;
+    var ativos=lista.filter(function(o){return o.status==='DISPONIVEL'||o.status==='EM_PERMUTA';});
+    var outros=lista.filter(function(o){return ativos.indexOf(o)<0;});
+    var h='<h2>Meus horários</h2>';
+    h+='<h3>Em oferta agora</h3>'+(ativos.length?ativos.sort(function(a,b){return (a.data+a.inicio).localeCompare(b.data+b.inicio);}).map(cartaoMeu).join(''):'<div class="vazio">Você não tem horários em oferta.<div style="margin-top:12px"><button class="btn ambar" data-a="ir" data-t="adicionar">'+svg('plus',18)+' Adicionar horário</button></div></div>');
+    if(outros.length) h+='<h3>Anteriores</h3>'+outros.map(cartaoMeu).join('');
+    c.innerHTML=h;
+  }).catch(function(e){ c.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+};
+function cartaoMeu(o){
+  return '<div class="card"><div class="linha" style="align-items:flex-start"><div style="flex:1"><div class="hor">'+esc(fmtHor(o))+'</div><div class="meta">'+metaHor(o)+'</div></div>'+tagSt(o.status,ST_OF)+'</div>'+
+    '<div style="margin-top:12px"><b style="font-size:13px">Aceito em troca'+(o.preferencias.length?' ('+o.preferencias.length+' opç'+(o.preferencias.length>1?'ões':'ão')+')':'')+':</b>'+textoPrefs(o.preferencias)+'</div>'+
+    (o.observacao?'<div class="sub" style="margin-top:6px">💬 '+esc(o.observacao)+'</div>':'')+
+    (o.status==='DISPONIVEL'?'<button class="btn bloco btn-share" data-a="compartilharOferta" data-id="'+o.id+'">'+svg('share',20)+' Compartilhar</button><div class="btns" style="margin-top:8px"><button class="btn sec peq" data-a="editarHorario" data-id="'+o.id+'">Editar</button><button class="btn perigo sec peq" data-a="retirarHorario" data-id="'+o.id+'">Retirar oferta</button></div>':'')+
+    (o.status==='EM_PERMUTA'?'<div class="sub" style="margin-top:6px">Em permuta aguardando a Gerência. Veja em Pedidos › Permutas.</div>':'')+'</div>';
+}
+/* ---------- Compartilhar oferta ---------- */
+function linkOferta(id){ var base=(FORA_DO_GOOGLE?location.origin+location.pathname:S.url)||'https://script.google.com/macros/s/SEU-ENDERECO/exec'; return base+(base.indexOf('?')>=0?'&':'?')+'oferta='+encodeURIComponent(id); }
+function textoCompartilhar(o, link){
+  var dm=function(d){ return d.slice(8,10)+'/'+d.slice(5,7); };
+  var l=['MINHA ESCALA', o.escala+' - '+dm(o.data)+' - '+TURNO_NOME[o.turno], '', 'TROCO POR'];
+  var grupos=gruposOpcoes(o);
+  if(!grupos.length) l.push('Qualquer horário');
+  grupos.forEach(function(g,i){ if(i) l.push(''); l.push(g.escala||'Qualquer escala'); l.push(dm(g.data)+' - '+DIAS_FEIRA[dow(g.data)]+' - '+g.turnoTxt); });
+  l.push('', link||linkOferta(o.id));
+  return l.join('\n');
+}
+/** Grupos de opções (mesma escala e data juntam os turnos) */
+function gruposOpcoes(o){
+  var hoje=hojeISO(), grupos=[], idx={};
+  (o.preferencias||[]).filter(function(p){ return p.data>=hoje; }).forEach(function(p){
+    var k=p.escala+'|'+p.data; if(!(k in idx)){ idx[k]=grupos.length; grupos.push({escala:p.escala, data:p.data, turnos:[]}); } grupos[idx[k]].turnos.push(p.turno);
+  });
+  grupos.forEach(function(g){ g.turnoTxt = g.turnos.indexOf('')>=0 ? 'QUALQUER TURNO' : g.turnos.map(function(x){ return TURNO_NOME[x].toUpperCase(); }).join(' ou '); });
+  return grupos;
+}
+/** Desenha o cartão da oferta (1080 px de largura) e devolve o canvas */
+function imagemOferta(o){
+  var W=1080, P=72, grupos=gruposOpcoes(o), maxG=6, vis=grupos.slice(0,maxG);
+  var cv=document.createElement('canvas'), x=cv.getContext('2d');
+  var F='system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+  var quebra=function(txt, fonte, larg){ x.font=fonte; var pal=String(txt).split(' '), l=[], at=''; pal.forEach(function(w){ var t=at?at+' '+w:w; if(x.measureText(t).width>larg && at){ l.push(at); at=w; } else at=t; }); if(at) l.push(at); return l; };
+  // altura: calcula antes de desenhar
+  var escL=quebra(o.escala, '800 62px '+F, W-2*P-60);
+  var hTopo=150, hMinha=120+escL.length*72+130, hTroco=110+(vis.length? vis.reduce(function(a,g){ return a+ quebra(g.escala||'Qualquer escala','700 40px '+F,W-2*P-60).length*48+70; },0)+(grupos.length>maxG?60:0) : 80), hRod=150;
+  var H=hTopo+hMinha+40+hTroco+hRod;
+  cv.width=W; cv.height=H;
+  var ret=function(px,py,w,h,r,cor,borda){ x.beginPath(); x.moveTo(px+r,py); x.arcTo(px+w,py,px+w,py+h,r); x.arcTo(px+w,py+h,px,py+h,r); x.arcTo(px,py+h,px,py,r); x.arcTo(px,py,px+w,py,r); x.closePath(); x.fillStyle=cor; x.fill(); if(borda){ x.lineWidth=4; x.strokeStyle=borda; x.stroke(); } };
+  x.fillStyle='#0d1315'; x.fillRect(0,0,W,H);
+  // topo
+  x.textBaseline='alphabetic';
+  x.fillStyle='#34c38f'; x.font='800 56px '+F; x.fillText('Permuta Fácil',P,110);
+  x.fillStyle='#93a4a1'; x.font='500 34px '+F; var ag='AGENTE '+o.matricula; x.fillText(ag, W-P-x.measureText(ag).width, 106);
+  // minha escala (verde)
+  var y=hTopo;
+  ret(P,y,W-2*P,hMinha,36,'#10261f','#24604d');
+  x.fillStyle='#6fd3ad'; x.font='800 34px '+F; x.fillText('MINHA ESCALA',P+30,y+70);
+  x.fillStyle='#e8eeec'; x.font='800 62px '+F; escL.forEach(function(l,i){ x.fillText(l,P+30,y+150+i*72); });
+  var yy=y+150+(escL.length-1)*72+70;
+  x.font='700 44px '+F; x.fillStyle='#e8eeec'; x.fillText(DIAS_FEIRA[dow(o.data)]+' - '+TURNO_NOME[o.turno].toUpperCase(),P+30,yy);
+  x.font='500 40px '+F; x.fillStyle='#a9ecd2'; x.fillText(o.data.slice(8,10)+'/'+o.data.slice(5,7)+' - '+horasBR(o.inicio,o.fim),P+30,yy+56);
+  // troco por (azul)
+  y+=hMinha+40;
+  ret(P,y,W-2*P,hTroco,36,'#121c2e','#2c4568');
+  x.fillStyle='#8bb8ff'; x.font='800 34px '+F; x.fillText('TROCO POR',P+30,y+70);
+  var gy=y+130;
+  if(!vis.length){ x.fillStyle='#e8eeec'; x.font='700 42px '+F; x.fillText('Qualquer horário',P+30,gy); }
+  vis.forEach(function(g){
+    var nl=quebra(g.escala||'Qualquer escala','700 40px '+F,W-2*P-60);
+    x.fillStyle='#a9c8ff'; x.font='700 40px '+F; nl.forEach(function(l,i){ x.fillText(l,P+30,gy+i*48); });
+    gy+=(nl.length-1)*48+50;
+    x.fillStyle='#e8eeec'; x.font='500 38px '+F; x.fillText(g.data.slice(8,10)+'/'+g.data.slice(5,7)+' - '+DIAS_FEIRA[dow(g.data)]+' - '+g.turnoTxt,P+30,gy);
+    gy+=70;
+  });
+  if(grupos.length>maxG){ x.fillStyle='#9fb3d1'; x.font='600 36px '+F; x.fillText('+ '+(grupos.length-maxG)+' outras opções no aplicativo',P+30,gy-10); }
+  // rodapé
+  x.fillStyle='#f2a541'; x.font='700 38px '+F; var r1='Toque no link da mensagem'; x.fillText(r1,(W-x.measureText(r1).width)/2,H-88);
+  x.fillStyle='#93a4a1'; x.font='500 32px '+F; var r2='para ver a oferta e propor a troca'; x.fillText(r2,(W-x.measureText(r2).width)/2,H-40);
+  return cv;
+}
+function compartilharOferta(id){
+  var o=(S.sub.minhas||[]).filter(function(x){return x.id===id;})[0]; if(!o) return;
+  var link=S.linksCurtos&&S.linksCurtos[o.id]||linkOferta(o.id), txt=textoCompartilhar(o,link), cv=imagemOferta(o), url=cv.toDataURL('image/png'), arq=null;
+  try{ cv.toBlob(function(b){ if(b) arq=new File([b],'permuta-facil-oferta.png',{type:'image/png'}); },'image/png'); }catch(e){}
+  abrirFolha('<h2>Compartilhar oferta</h2>'+
+    '<img class="share-img" src="'+url+'" alt="Cartão da oferta: '+esc(o.escala)+' '+esc(fmtHor(o))+'">'+
+    '<div class="sub" style="margin:8px 2px">A imagem vai com o <b>link</b> na legenda. Quem tocar no link abre o Permuta Fácil direto nesta oferta.</div>'+
+    '<button class="btn bloco btn-zap" id="shZap">'+svg('share',20)+' Enviar pelo WhatsApp</button>'+
+    '<div id="shAviso"></div>'+
+    '<div class="btns"><button class="btn sec" id="shLink">Copiar link</button><a class="btn sec" href="https://wa.me/?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">Enviar só texto</a></div>'+
+    '<textarea id="shTxt" class="share-txt oculto" readonly>'+esc(txt)+'</textarea>'+
+    (window.DEMO?'<div class="aviso azul" style="margin-top:12px">Demonstração: para ver o que o colega verá ao abrir o link, toque abaixo.<div class="btns"><button class="btn sec peq" id="shTeste">Testar o link como colega</button></div></div>':'')+
+    '<button class="btn sec bloco" style="margin-top:10px" data-a="fechar">Fechar</button>');
+  // troca pelo link curto assim que o servidor responder
+  if(!(S.linksCurtos&&S.linksCurtos[o.id])){
+    var bz=$('#shZap'); bz.disabled=true; bz._t=bz.innerHTML; bz.innerHTML='Preparando o link…';
+    api('linkCurto',{id:o.id}).then(function(r){
+      if(r.link){ S.linksCurtos=S.linksCurtos||{}; S.linksCurtos[o.id]=r.link; link=r.link; txt=textoCompartilhar(o,link);
+        var a=$('a[href^="https://wa.me/"]'); if(a) a.href='https://wa.me/?text='+encodeURIComponent(txt); var ta=$('#shTxt'); if(ta) ta.value=txt; }
+    }).catch(function(){}).then(function(){ var b=$('#shZap'); if(b){ b.disabled=false; b.innerHTML=b._t; } });
+  }
+  var copiar=function(t, msg){
+    var ok=function(){ toast(msg); };
+    var alt=function(){ var ta=$('#shTxt'); ta.value=t; ta.classList.remove('oculto'); ta.select(); try{ document.execCommand('copy'); ok(); }catch(e){ toast('Selecione e copie o texto.',true); } };
+    try{ navigator.clipboard.writeText(t).then(ok, alt); }catch(e){ alt(); }
+  };
+  $('#shLink').onclick=function(){ copiar(link,'Link copiado.'); };
+  $('#shZap').onclick=function(){
+    var dados={ files: arq?[arq]:[], text: link };
+    var podeImagem = arq && navigator.canShare && navigator.canShare({files:[arq]});
+    if(podeImagem){
+      navigator.share(dados).then(function(){ toast('Oferta compartilhada.'); }).catch(function(e){ if(e && e.name==='AbortError') return; semCompartilhar(); });
+    } else semCompartilhar();
+  };
+  function semCompartilhar(){
+    $('#shAviso').innerHTML='<div class="aviso">Este navegador não deixou enviar a imagem direto. Faça assim:<ol style="margin:6px 0 0;padding-left:20px"><li><b>Toque e segure a imagem</b> acima e escolha <b>Compartilhar imagem</b> (ou Salvar).</li><li>No WhatsApp, <b>cole o link</b> na legenda (ele já foi copiado).</li></ol></div>';
+    copiar(link,'Link copiado. Cole na legenda da imagem.');
+  }
+  var t=$('#shTeste'); if(t) t.onclick=function(){
+    var outro=DEMO.usuarios().filter(function(u){ return u.nivel==='AGENTE' && u.ativo==='SIM' && u.matricula!==S.usuario.matricula; })[0];
+    if(!outro) return toast('Não há outro agente na demonstração.',true);
+    fecharFolha(); S.abrirOfertaId=id;
+    var tok=DEMO.B.token(outro.matricula); guardar('feira_token',tok); S.token=tok; S.usuario=null; S.sub={}; S.tela=null; iniciar();
+    toast('Entrando como '+outro.nome+'…');
+  };
+}
+
+function selectEscala(id, valor, rotuloVazio){
+  return '<select id="'+id+'">'+'<option value="">'+esc(rotuloVazio)+'</option>'+(S.escalas||[]).map(function(n){ return '<option'+(n===valor?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select>';
+}
+var ORDEM_T={'':0,MANHA:1,TARDE:2,NOITE:3};
+function ordenarPrefs(l){ l.sort(function(a,b){ return a.data===b.data ? (ORDEM_T[a.turno]-ORDEM_T[b.turno] || a.escala.localeCompare(b.escala)) : a.data.localeCompare(b.data); }); return l; }
+function editorPrefs(prefs){
+  S.sub.prefs = (prefs||[]).map(function(p){ return {escala:p.escala||'', data:p.data, turno:p.turno||''}; });
+  return '<div id="prefsAdd" class="opcao"><div class="opcao-tit">Marque as opções que você aceita</div>'+
+      '<div class="campo"><span class="rot">Escala</span>'+chipsEscala('pEsc','',(S.escalas||[]),true)+'</div>'+
+      '<div class="sub" style="font-weight:600">Dias que você aceita</div>'+calNovo('pref',{multi:true, onChange:contarPrefNovas})+
+      '<div class="sub" style="font-weight:600;margin-top:8px">Turnos <span style="font-weight:400">(nenhum marcado = qualquer turno)</span></div>'+
+      '<div class="chips" style="margin-top:4px">'+['MANHA','TARDE','NOITE'].map(function(t){ return '<span class="chip" data-a="togTurnoPref" data-t="'+t+'">'+TURNO_NOME[t]+'</span>'; }).join('')+'</div>'+
+      '<div class="btns"><button type="button" class="btn sec" data-a="limparSelPref">Limpar seleção</button><button type="button" class="btn" id="btnConfPref" data-a="confAddPref">Adicionar à lista</button></div></div>'+
+    '<div class="opcao-tit" style="margin:16px 2px 4px;font-size:17px">Suas opções de troca</div><div id="prefsBox"></div>';
+}
+function contarPrefNovas(){
+  var b=$('#btnConfPref'); if(!b) return;
+  var n=S.cal.pref.sel.length*Math.max(1,$$('#prefsAdd .chip.on').length);
+  b.textContent = n ? 'Adicionar '+n+' opç'+(n>1?'ões':'ão')+' à lista' : 'Adicionar à lista';
+}
+function desenharPrefs(){
+  var box=$('#prefsBox'); if(!box) return;
+  if(!S.sub.prefs.length){ box.innerHTML='<div class="aviso azul">Nenhuma opção na lista: você aceita <b>qualquer horário</b> em troca. Para escolher, marque abaixo a escala, os dias e os turnos e toque em "Adicionar à lista".</div>'; return; }
+  box.innerHTML='<div class="sub">'+S.sub.prefs.length+' opç'+(S.sub.prefs.length>1?'ões':'ão')+' · toque no × para remover</div><div class="minis">'+S.sub.prefs.map(function(p,i){ return miniCard(p,{rem:i}); }).join('')+'</div>'+
+    (S.sub.prefs.length>1?'<button type="button" class="btn perigo sec peq" style="margin:6px 0" data-a="limparPrefs">Remover todas</button>':'');
+}
+function prefsValidas(){ return S.sub.prefs; }
+function novoHorario(){ fecharFolha(); ir('adicionar'); }
+function editarHorario(id){ var o=(S.sub.minhas||[]).filter(function(x){return x.id===id;})[0]; if(o) formHorario(o); }
+TELAS.adicionar = function(c){ formHorario(null, c); };
+/** Término = início + duração do turno (padrão 6h) */
+function somaHoras(ini, h){ var p=ini.split(':'), m=(+p[0]*60+(+p[1]||0)+h*60)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+/** Cards selecionáveis de escala (uma opção). grupo = chave em S.sub.escSel; comQualquer = inclui "Qualquer escala". */
+function chipsEscala(grupo, valor, escalas, comQualquer){
+  S.sub.escSel=S.sub.escSel||{}; S.sub.escSel[grupo]=valor||'';
+  var l=(comQualquer?[['','Qualquer escala']]:[]).concat(escalas.map(function(n){return [n,n];}));
+  return '<div class="esc-cards" id="ec_'+grupo+'">'+l.map(function(x){
+    return '<button type="button" class="esc-card'+(x[0]===(valor||'')&&(x[0]||comQualquer)?' on':'')+'" data-a="escCard" data-g="'+grupo+'" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>';
+  }).join('')+'</div>';
+}
+/** Formulário de horário: o = null para novo (página "Adicionar horário"), ou o horário a editar (folha). */
+function formHorario(o, alvo){
+  var novo=!o;
+  var escalas=(S.escalas||[]).slice();
+  if(o && o.escala && escalas.indexOf(o.escala)<0) escalas.unshift(o.escala);
+  var semEscala='<div class="aviso">O Gestor ainda não cadastrou as escalas. Peça para ele cadastrar em <b>Mais › Escalas</b>.</div>';
+  if(!escalas.length){ if(alvo) alvo.innerHTML='<h2>Adicionar horário</h2>'+semEscala; else abrirFolha('<h2>Adicionar horário</h2>'+semEscala+'<button class="btn sec bloco" data-a="fechar">Fechar</button>'); return; }
+  var dur=S.config.duracaoTurno||6;
+  var html='<h2>'+(novo?'Adicionar horário':'Editar oferta')+'</h2>'+
+    (novo?'':'<div class="sub" style="margin-bottom:8px">Se mudar escala, data ou horário, as propostas pendentes para este horário serão canceladas.</div>')+
+    '<form id="fHor">'+
+    '<section class="painel p-oferta"><div class="painel-tit"><span>1</span>Horário que você quer trocar</div>'+
+      '<div class="campo"><span class="rot">Nome da escala</span>'+chipsEscala('nEsc', o?o.escala:'', escalas, false)+'</div>'+
+      '<div class="campo"><span class="rot">Data do turno</span><div id="nDataTxt" class="data-escolhida'+(o?'':' vazia')+'">'+(o?dataLonga(o.data):'Toque no dia do seu turno')+'</div>'+
+        calNovo('nData',{sel:o?[o.data]:[], onChange:function(sel){ var t=$('#nDataTxt'); t.textContent=dataLonga(sel[0]); t.classList.remove('vazia'); prev(); }})+'</div>'+
+      '<label class="campo"><span>Início do turno</span><input type="time" id="nIni" value="'+(o?o.inicio:'')+'" required></label>'+
+      '<div id="nPrev" class="sub"></div>'+
+      '<label class="campo"><span>Observação (opcional)</span><textarea id="nObs" maxlength="300" placeholder="Ex.: preciso deste dia para consulta médica">'+esc(o?o.observacao||'':'')+'</textarea></label>'+
+    '</section>'+
+    '<section class="painel p-troca"><div class="painel-tit"><span>2</span>Horários que você aceita em troca</div>'+editorPrefs(o?o.preferencias:[])+'</section>'+
+    (novo
+      ? '<div class="confirma-fixo"><button class="btn bloco btn-confirma" id="nBtn">'+svg('check',20)+' Confirmar e ofertar horário</button></div>'
+      : '<div class="btns"><button type="button" class="btn sec" data-a="fechar">Cancelar</button><button class="btn" id="nBtn">Salvar alterações</button></div>')+'</form>';
+  if(alvo){ alvo.innerHTML=html; } else { fecharFolha(); abrirFolha(html); }
+  calDesenhar('nData');
+  desenharPrefs(); calDesenhar('pref'); contarPrefNovas();
+  var prev=function(){ var i=$('#nIni').value; $('#nPrev').innerHTML = i ? 'Turno: '+tagTurno(turnoDe(i)) : ''; };
+  $('#nIni').onchange=prev; $('#nIni').oninput=prev; prev();
+  $('#fHor').onsubmit=function(ev){
+    ev.preventDefault();
+    var data=S.cal.nData.sel[0], escala=S.sub.escSel.nEsc, ini=$('#nIni').value;
+    if(!escala) return toast('Escolha o nome da escala.',true);
+    if(!data) return toast('Escolha a data do turno no calendário.',true);
+    if(!ini) return toast('Informe o horário de início.',true);
+    var dados={escala:escala, data:data, inicio:ini, fim:somaHoras(ini,dur), preferencias:prefsValidas(), observacao:$('#nObs').value};
+    var b=$('#nBtn');
+    var enviar=function(){ trava(b,true);
+      if(novo) return api('criarOferta',dados).then(function(r){ toast('Horário adicionado: '+fmtHor(r)+'.'); ir('horarios'); }).catch(function(e){ trava(b,false); toast(e.message,true); });
+      dados.id=o.id; delete dados.fim;
+      api('editarOferta',dados).then(function(r){ fecharFolha(); toast(r.propostasCanceladas?'Horário alterado. '+r.propostasCanceladas+' proposta(s) pendente(s) foram canceladas.':'Alterações salvas.'); ir('horarios'); }).catch(function(e){ trava(b,false); toast(e.message,true); });
+    };
+    if(novo){
+      var prevO={matricula:S.usuario.matricula, nome:S.usuario.nome, escala:escala, data:data, inicio:ini, fim:dados.fim, turno:turnoDe(ini)};
+      var card=cartaoFeira({o:prevO, m:null}).replace(' data-a="abrirOferta"','').replace('<button ','<div ').replace(/<\/button>$/,'</div>');
+      abrirFolha('<h2>Confira sua oferta</h2><div class="sub">Assim o seu horário vai aparecer para os colegas em <b>Ofertas</b>:</div>'+
+        '<div class="prev-card">'+card+'</div>'+
+        '<div class="card" style="margin-top:12px"><b>Você aceita em troca'+(dados.preferencias.length?' ('+dados.preferencias.length+' opç'+(dados.preferencias.length>1?'ões':'ão')+')':'')+':</b>'+textoPrefs(dados.preferencias)+
+        (dados.observacao?'<div class="sub" style="margin-top:8px">💬 '+esc(dados.observacao)+'</div>':'')+'</div>'+
+        '<p style="font-weight:700;font-size:16px;margin:16px 2px 4px">Tem certeza que deseja ofertar este horário?</p>'+
+        '<div class="btns"><button class="btn sec" data-a="fechar">Voltar e corrigir</button><button class="btn" id="cfOfertar">'+svg('check',18)+' Sim, ofertar</button></div>');
+      $('#cfOfertar').onclick=function(){ var b2=this; trava(b2,true);
+        api('criarOferta',dados).then(function(r){ fecharFolha(); toast('Horário ofertado: '+fmtHor(r)+'.'); ir('horarios'); }).catch(function(e){ trava(b2,false); toast(e.message,true); });
+      };
+      return;
+    }
+    var mudou = o && (dados.escala!==o.escala||dados.data!==o.data||dados.inicio!==o.inicio);
+    if(mudou && o.fila){
+      return confirmar('Alterar o horário?','Este horário tem <b>'+o.fila+' proposta(s) pendente(s)</b>. Ao mudar escala, data ou horário, elas serão canceladas e os colegas serão avisados.','Alterar mesmo assim',true).then(function(ok){ if(ok) enviar(); });
+    }
+    enviar();
+  };
+}
+
+/* =========================================================
+   AGENTE — PEDIDOS
+   ========================================================= */
+TELAS.pedidos = function(c){
+  api('minhasSolicitacoes').then(function(lista){ S.sub.pedidos=lista; desenharPedidos(); })
+    .catch(function(e){ c.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+};
+function ladoEu(s){
+  // do ponto de vista do usuário: o que entrega e o que recebe
+  return s.souSolicitante ? { entrego:s.origem, recebo:s.alvo, outro:s.destinatarioNome, outroMat:s.destinatario }
+                          : { entrego:s.alvo, recebo:s.origem, outro:s.solicitanteNome, outroMat:s.solicitante };
+}
+function blocoTroca(entrego, recebo, rotA, rotB){
+  var lado=function(rot,h){ return '<div class="lado"><small>'+rot+'</small>'+(h.escala?'<div class="esc">'+esc(h.escala)+'</div>':'')+'<b>'+esc(fmtHor(h))+'</b></div>'; };
+  return '<div class="troca">'+lado(rotA||'Você sai de',entrego)+'<div class="seta">⇄</div>'+lado(rotB||'Você vai para',recebo)+'</div>';
+}
+function desenharPedidos(){
+  var c=$('#conteudo'); if(!c||S.tela!=='pedidos') return;
+  var l=S.sub.pedidos, aba=S.sub.abaPedidos||'recebidos';
+  var receb=l.filter(function(s){return !s.souSolicitante&&s.status==='PENDENTE';});
+  var envi=l.filter(function(s){return s.souSolicitante&&s.status==='PENDENTE';});
+  var perm=l.filter(function(s){return ['AGUARDANDO_GERENCIA','DEFERIDA','INDEFERIDA','DESISTENCIA'].indexOf(s.status)>=0 || (s.status==='CANCELADA'&&s.respondidoEm&&/^Gestor/.test(s.motivo||''));});
+  var hist=l.filter(function(s){return ['RECUSADA','CANCELADA','EXPIRADA'].indexOf(s.status)>=0 && perm.indexOf(s)<0;});
+  var h='<h2>Pedidos de troca</h2><div class="seg">'+
+    [['recebidos','Recebidos ('+receb.length+')'],['enviados','Enviados ('+envi.length+')'],['permutas','Permutas']].map(function(a){ return '<button class="'+(aba===a[0]?'on':'')+'" data-a="abaPedidos" data-aba="'+a[0]+'">'+a[1]+'</button>'; }).join('')+'</div>';
+  if(aba==='recebidos'){
+    if(!receb.length) h+='<div class="vazio">Nenhuma proposta aguardando sua resposta.</div>';
+    var grupos={}; receb.forEach(function(s){ (grupos[s.ofertaAlvo]=grupos[s.ofertaAlvo]||[]).push(s); });
+    Object.keys(grupos).forEach(function(k){
+      var g=grupos[k].sort(function(a,b){return (a.posicao||99)-(b.posicao||99);});
+      h+='<h3>Seu horário '+esc(fmtHor(g[0].alvo))+'</h3>';
+      g.forEach(function(s){
+        h+='<div class="card"><div class="linha"><span class="tag t-azul">'+ordinal(s.posicao||s.ordem)+' pedido</span><span class="sub">'+esc(tsBR(s.criadoEm))+'</span></div>'+
+          '<div style="margin-top:6px"><b>'+esc(s.solicitanteNome)+'</b> <span class="sub">mat. '+esc(s.solicitante)+'</span></div>'+
+          blocoTroca(s.alvo, s.origem)+
+          '<div class="sub">Responda até '+esc(tsBR(s.prazo))+'</div>'+
+          '<div class="btns"><button class="btn perigo sec" data-a="recusar" data-id="'+s.id+'">Recusar</button><button class="btn" data-a="aceitar" data-id="'+s.id+'">Aceitar</button></div></div>';
+      });
+    });
+  }
+  if(aba==='enviados'){
+    if(!envi.length) h+='<div class="vazio">Você não tem propostas aguardando resposta.</div>';
+    envi.forEach(function(s){
+      h+='<div class="card"><div class="linha"><span class="tag t-azul">Você é o '+ordinal(s.posicao||s.ordem)+' da fila</span><span class="esp"></span><span class="sub">'+esc(tsBR(s.criadoEm))+'</span></div>'+
+        '<div style="margin-top:6px">Para <b>'+esc(s.destinatarioNome)+'</b> <span class="sub">mat. '+esc(s.destinatario)+'</span></div>'+blocoTroca(s.origem, s.alvo)+
+        '<button class="btn perigo sec peq" data-a="cancelarPedido" data-id="'+s.id+'">Cancelar proposta</button></div>';
+    });
+    if(hist.length){ h+='<h3>Encerrados recentemente</h3>'+hist.map(function(s){ var x=ladoEu(s);
+      return '<div class="card"><div class="linha">'+tagSt(s.status,ST_SOL)+'<span class="sub">'+(s.souSolicitante?'Enviado para ':'Recebido de ')+esc(x.outro)+'</span></div>'+blocoTroca(x.entrego,x.recebo)+(s.motivo?'<div class="sub">'+esc(s.motivo)+'</div>':'')+'</div>'; }).join(''); }
+  }
+  if(aba==='permutas'){
+    if(!perm.length) h+='<div class="vazio">Nenhuma permuta aceita ainda.</div>';
+    perm.forEach(function(s){ var x=ladoEu(s);
+      h+='<div class="card"><div class="linha">'+tagSt(s.status,ST_SOL)+'<span class="esp"></span><span class="sub">com '+esc(x.outro)+'</span></div>'+blocoTroca(x.entrego,x.recebo);
+      if(s.status==='AGUARDANDO_GERENCIA'){
+        h+=(s.prazoVencido?'<div class="aviso verm">O prazo passou e a Gerência ainda não despachou. A permuta continua pendente.</div>':'<div class="sub">Aguardando despacho da Gerência (prazo '+esc(tsBR(s.prazo))+').</div>')+
+           '<div class="btns"><button class="btn perigo sec peq" data-a="desistir" data-id="'+s.id+'">Desistir da permuta</button></div>';
+      }
+      if(s.status==='DEFERIDA') h+='<div class="aviso verde">Deferida por '+esc(s.despachoNome)+' em '+esc(tsBR(s.despachoEm))+'. Você trabalha <b>'+esc(fmtHor(x.recebo))+'</b>.'+(s.justificativa?'<br>Obs.: '+esc(s.justificativa):'')+'</div>';
+      if(s.status==='INDEFERIDA') h+='<div class="aviso verm">Indeferida por '+esc(s.despachoNome)+' em '+esc(tsBR(s.despachoEm))+'.<br><b>Motivo:</b> '+esc(s.justificativa)+'</div>';
+      if(s.status==='DESISTENCIA'||s.status==='CANCELADA') h+='<div class="sub">'+esc(s.motivo||'')+'</div>';
+      h+='</div>';
+    });
+  }
+  c.innerHTML=h;
+}
+function achaPedido(id){ return (S.sub.pedidos||[]).filter(function(s){return s.id===id;})[0]; }
+
+/* =========================================================
+   GERÊNCIA — DESPACHOS
+   ========================================================= */
+TELAS.despachos = function(c){
+  api('despachosPendentes').then(function(lista){
+    S.sub.despachos=lista; S.despachos=lista.length; atualizarBolhas();
+    var h='<h2>Despachos pendentes</h2>';
+    if(!lista.length) h+='<div class="vazio">✅ Nenhuma permuta aguardando despacho.</div>';
+    lista.forEach(function(s){ h+=cartaoDespacho(s, true); });
+    c.innerHTML=h;
+  }).catch(function(e){ c.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+};
+function cartaoDespacho(s, acoes){
+  var f = s.prazo ? quantoFalta(s.prazo) : null;
+  var prazoTag = s.status==='AGUARDANDO_GERENCIA' && f ? (f.vencido?'<span class="tag t-alerta">Prazo vencido há '+f.texto+'</span>':'<span class="tag '+(parseLocal(s.prazo)-agoraServidor()<3*3600000?'t-ambar':'t-cinza')+'">Prazo em '+f.texto+'</span>') : tagSt(s.status,ST_SOL);
+  return '<div class="card"><div class="linha">'+prazoTag+'<span class="esp"></span><span class="sub">aceita '+esc(tsBR(s.respondidoEm))+'</span></div>'+
+    '<div style="margin-top:8px"><b>'+esc(s.solicitanteNome)+'</b> <span class="sub">('+esc(s.solicitante)+')</span> ⇄ <b>'+esc(s.destinatarioNome)+'</b> <span class="sub">('+esc(s.destinatario)+')</span></div>'+
+    blocoTroca(s.alvo, s.origem, esc(s.solicitanteNome.split(' ')[0])+' passa a trabalhar em', esc(s.destinatarioNome.split(' ')[0])+' passa a trabalhar em')+
+    '<div class="sub">Prazo para a troca: '+esc(tsBR(s.prazo))+' · pedido nº '+esc(s.id)+'</div>'+
+    (s.status!=='AGUARDANDO_GERENCIA' && s.despachoNome ? '<div class="sub">Despacho: '+esc(s.despachoNome)+' em '+esc(tsBR(s.despachoEm))+'</div>':'')+
+    (s.justificativa?'<div class="sub"><b>Justificativa:</b> '+esc(s.justificativa)+'</div>':'')+
+    (s.motivo && s.status!=='AGUARDANDO_GERENCIA'?'<div class="sub">'+esc(s.motivo)+'</div>':'')+
+    (acoes && s.status==='AGUARDANDO_GERENCIA' ? '<div class="btns"><button class="btn perigo sec" data-a="despachar" data-d="INDEFERIDA" data-id="'+s.id+'">Indeferir</button><button class="btn" data-a="despachar" data-d="DEFERIDA" data-id="'+s.id+'">Deferir</button></div>':'')+
+    (acoes==='gestor' && (s.status==='PENDENTE'||s.status==='AGUARDANDO_GERENCIA') ? '<div class="btns"><button class="btn perigo sec peq" data-a="gCancelarSol" data-id="'+s.id+'">Cancelar (Gestor)</button></div>':'')+
+    '</div>';
+}
+function despachar(id, decisao){
+  var s=(S.sub.despachos||[]).concat(S.sub.lista||[]).filter(function(x){return x.id===id;})[0]; if(!s) return;
+  var def=decisao==='DEFERIDA';
+  abrirFolha('<h2>'+(def?'Deferir permuta':'Indeferir permuta')+'</h2>'+
+    '<div><b>'+esc(s.solicitanteNome)+'</b> ⇄ <b>'+esc(s.destinatarioNome)+'</b></div>'+
+    '<div class="sub">'+esc(fmtHorE(s.origem))+' ⇄ '+esc(fmtHorE(s.alvo))+'</div>'+
+    '<label class="campo"><span>'+(def?'Observação (opcional)':'Justificativa (obrigatória)')+'</span><textarea id="dJust" maxlength="500" placeholder="'+(def?'':'Ex.: houve alteração na escala publicada')+'"></textarea></label>'+
+    (def?'<div class="aviso">Depois de deferida, os agentes não poderão ofertar novamente os horários desta permuta.</div>':'<div class="aviso azul">Os dois horários voltarão para Ofertas (se ainda estiverem no prazo).</div>')+
+    '<div class="btns"><button class="btn sec" data-a="fechar">Voltar</button><button class="btn '+(def?'':'perigo')+'" id="dBtn">'+(def?'Confirmar DEFERIMENTO':'Confirmar INDEFERIMENTO')+'</button></div>');
+  $('#dBtn').onclick=function(){ var b=this, j=$('#dJust').value.trim();
+    if(!def && j.length<5) return toast('Escreva uma breve justificativa.',true);
+    trava(b,true);
+    api('despachar',{id:id, decisao:decisao, justificativa:j}).then(function(){ fecharFolha(); toast(def?'Permuta DEFERIDA.':'Permuta INDEFERIDA.'); ir(S.tela); })
+      .catch(function(e){ trava(b,false); fecharFolha(); toast(e.message,true); ir(S.tela); });
+  };
+}
+
+/* ---------- Histórico (Gerência) / Permutas (Gestor) ---------- */
+var FILTROS_HIST = [['finais','Despachadas',['DEFERIDA','INDEFERIDA']],['DEFERIDA','Deferidas',['DEFERIDA']],['INDEFERIDA','Indeferidas',['INDEFERIDA']],['DESISTENCIA','Desistências',['DESISTENCIA']],['todas','Todas',null]];
+TELAS.historico = function(c){ telaLista(c, false); };
+TELAS.permutas = function(c){
+  var aba=S.sub.abaPerm||'propostas';
+  c.innerHTML='<h2>Permutas</h2><div class="seg"><button class="'+(aba==='propostas'?'on':'')+'" data-a="abaPerm" data-aba="propostas">Propostas e permutas</button><button class="'+(aba==='ofertas'?'on':'')+'" data-a="abaPerm" data-aba="ofertas">Horários na feira</button></div><div id="sub"></div>';
+  if(aba==='propostas') telaLista($('#sub'), true); else telaOfertasGestor($('#sub'));
+};
+function telaLista(c, gestor){
+  var f=S.sub.filtroHist||(gestor?'todas':'finais'), dias=S.sub.diasHist||30;
+  var filtros = gestor ? [['todas','Todas',null],['ativas','Em andamento',['PENDENTE','AGUARDANDO_GERENCIA']]].concat(FILTROS_HIST.slice(0,4)) : FILTROS_HIST;
+  var st=(filtros.filter(function(x){return x[0]===f;})[0]||filtros[0])[2];
+  c.innerHTML=(gestor?'':'<h2>Histórico</h2>')+
+    '<div class="chips" style="margin-bottom:8px">'+filtros.map(function(x){ return '<span class="chip'+(f===x[0]?' on':'')+'" data-a="filtroHist" data-f="'+x[0]+'">'+x[1]+'</span>'; }).join('')+'</div>'+
+    '<div class="duas"><select id="hDias">'+[7,30,90,365].map(function(d){return '<option value="'+d+'"'+(d==dias?' selected':'')+'>Últimos '+d+' dias</option>';}).join('')+'</select>'+
+    '<input type="search" id="hBusca" placeholder="Nome ou matrícula" value="'+esc(S.sub.buscaHist||'')+'"></div>'+
+    '<button class="btn sec bloco" style="margin-top:10px" data-a="imprimirHist">'+svg('impressora',20)+' Imprimir</button><div id="hLista">'+carregando()+'</div>';
+  S.sub.histDesc={ filtro:(filtros.filter(function(x){return x[0]===f;})[0]||filtros[0])[1], dias:dias, busca:S.sub.buscaHist||'' };
+  $('#hDias').onchange=function(){ S.sub.diasHist=+this.value; ir(S.tela); };
+  $('#hBusca').onchange=function(){ S.sub.buscaHist=this.value; ir(S.tela); };
+  api('listarSolicitacoes',{status:st, dias:dias, texto:S.sub.buscaHist||''}).then(function(l){
+    S.sub.lista=l;
+    $('#hLista').innerHTML = l.length ? '<div class="sub" style="margin:8px 2px">'+l.length+' registro(s)</div>'+l.map(function(s){ return cartaoDespacho(s, gestor?'gestor':false); }).join('') : '<div class="vazio">Nada encontrado.</div>';
+  }).catch(function(e){ $('#hLista').innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+}
+function telaOfertasGestor(c){
+  c.innerHTML='<input type="search" id="oBusca" placeholder="Buscar agente" value="'+esc(S.sub.buscaOf||'')+'"><div id="oLista">'+carregando()+'</div>';
+  $('#oBusca').onchange=function(){ S.sub.buscaOf=this.value; ir('permutas'); };
+  api('listarOfertas',{texto:S.sub.buscaOf||''}).then(function(l){
+    S.sub.ofertasG=l;
+    $('#oLista').innerHTML = l.length ? l.map(function(o){
+      return '<div class="card">'+cartaoAgente(o.nome, o.matricula, tagSt(o.status,ST_OF))+
+        '<div class="turno-box"><div class="hor">'+esc(fmtHor(o))+'</div><div class="meta">'+metaHor(o)+'</div></div>'+
+        '<div style="margin-top:10px">'+textoPrefs(o.preferencias, 6)+'</div>'+
+        (o.status==='DISPONIVEL'?'<div class="btns"><button class="btn perigo sec peq" data-a="gRetirarOferta" data-id="'+o.id+'">Retirar oferta (Gestor)</button></div>':'')+'</div>';
+    }).join('') : '<div class="vazio">Nenhum horário em oferta.</div>';
+  }).catch(function(e){ $('#oLista').innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+}
+
+/** Documento para impressão do histórico */
+function docHistorico(l, f){
+  var agora=agoraServidor();
+  var emissao=String(agora.getDate()).padStart(2,'0')+'/'+String(agora.getMonth()+1).padStart(2,'0')+'/'+agora.getFullYear()+' '+String(agora.getHours()).padStart(2,'0')+':'+String(agora.getMinutes()).padStart(2,'0');
+  var st=function(x){ return (ST_SOL[x]||[x])[0]; };
+  var h=function(x){ return (x.escala?esc(x.escala)+'<br>':'')+esc(fmtHor(x)); };
+  return '<div class="doc-imp paisagem"><h1>Permuta Fácil — Histórico de permutas</h1>'+
+    '<div class="imp-sub">'+(S.config.unidade?esc(S.config.unidade)+' · ':'')+'Filtro: <b>'+esc(f.filtro||'')+'</b> · Últimos '+esc(f.dias||'')+' dias'+(f.busca?' · Busca: "'+esc(f.busca)+'"':'')+' · '+l.length+' registro(s)</div>'+
+    '<table><thead><tr><th>Nº</th><th>Situação</th><th>Solicitante</th><th>Passa a trabalhar em</th><th>Destinatário</th><th>Passa a trabalhar em</th><th>Aceita em</th><th>Despacho</th><th>Justificativa / motivo</th></tr></thead><tbody>'+
+    l.map(function(s){
+      return '<tr><td>'+esc(s.id)+'</td><td>'+esc(st(s.status))+'</td>'+
+        '<td>'+esc(s.solicitanteNome)+'<br>mat. '+esc(s.solicitante)+'</td><td>'+h(s.alvo)+'</td>'+
+        '<td>'+esc(s.destinatarioNome)+'<br>mat. '+esc(s.destinatario)+'</td><td>'+h(s.origem)+'</td>'+
+        '<td>'+esc(tsBR(s.respondidoEm))+'</td>'+
+        '<td>'+(s.despachoNome?esc(s.despachoNome)+'<br>'+esc(tsBR(s.despachoEm)):'—')+'</td>'+
+        '<td>'+esc(s.justificativa||s.motivo||'')+'</td></tr>';
+    }).join('')+'</tbody></table>'+
+    '<div class="imp-rod">Emitido em '+emissao+' por '+esc(S.usuario.nome)+' (mat. '+esc(S.usuario.matricula)+').</div></div>';
+}
+
+/* ---------- Relatório ---------- */
+TELAS.relatorio = function(c){
+  var de=S.sub.relDe||'', ate=S.sub.relAte||'';
+  api('relatorio',{de:de, ate:ate}).then(function(r){
+    var t=r.totais, n=function(k){return t[k]||0;};
+    var total=Object.keys(t).reduce(function(a,k){return a+t[k];},0);
+    var h='<h2>Relatório</h2><div class="duas"><label class="campo"><span>De</span><input type="date" id="rDe" value="'+r.de+'"></label><label class="campo"><span>Até</span><input type="date" id="rAte" value="'+r.ate+'"></label></div>'+
+      '<div class="tiles">'+[['Propostas',total],['Deferidas',n('DEFERIDA')],['Indeferidas',n('INDEFERIDA')],['Desistências',n('DESISTENCIA')],['Aguardando Gerência',n('AGUARDANDO_GERENCIA')],['Recusadas',n('RECUSADA')],['Expiradas',n('EXPIRADA')],['Tempo médio de despacho',r.tempoMedioDespachoMin==null?'–':(r.tempoMedioDespachoMin>=60?Math.floor(r.tempoMedioDespachoMin/60)+'h'+String(r.tempoMedioDespachoMin%60).padStart(2,'0'):r.tempoMedioDespachoMin+'min')]].map(function(x){ return '<div class="tile"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'; }).join('')+'</div>';
+    if(r.gerentes.length) h+='<h3>Despachos por gestor/gerente</h3><table class="tabela"><tr><th>Nome</th><th class="num">Deferiu</th><th class="num">Indeferiu</th></tr>'+r.gerentes.map(function(g){return '<tr><td>'+esc(g.nome)+'</td><td class="num">'+g.deferidas+'</td><td class="num">'+g.indeferidas+'</td></tr>';}).join('')+'</table>';
+    h+='<h3>Por agente</h3>'+(r.agentes.length?'<div style="overflow-x:auto"><table class="tabela"><tr><th>Agente</th><th class="num">Enviou</th><th class="num">Recebeu</th><th class="num">Aceitas</th><th class="num">Deferidas</th><th class="num">Indef.</th><th class="num">Desist.</th></tr>'+
+      r.agentes.map(function(a){return '<tr><td>'+esc(a.nome)+'<div class="sub">'+esc(a.matricula)+'</div></td><td class="num">'+a.enviadas+'</td><td class="num">'+a.recebidas+'</td><td class="num">'+a.aceitas+'</td><td class="num">'+a.deferidas+'</td><td class="num">'+a.indeferidas+'</td><td class="num">'+a.desistencias+'</td></tr>';}).join('')+'</table></div>':'<div class="vazio">Sem movimentação no período.</div>');
+    c.innerHTML=h;
+    $('#rDe').onchange=$('#rAte').onchange=function(){ S.sub.relDe=$('#rDe').value; S.sub.relAte=$('#rAte').value; ir('relatorio'); };
+  }).catch(function(e){ c.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+};
+
+/* =========================================================
+   GESTOR — USUÁRIOS
+   ========================================================= */
+TELAS.usuarios = function(c){
+  api('listarUsuarios').then(function(l){
+    S.sub.usuarios=l;
+    var busca=(S.sub.buscaU||'').toLowerCase();
+    var cont={AGENTE:0,GERENCIA:0,GESTOR:0}; l.forEach(function(u){ if(u.ativo) cont[u.nivel]++; });
+    var vis=l.filter(function(u){ return !busca||(u.nome+' '+u.matricula).toLowerCase().indexOf(busca)>=0; });
+    var pend=l.filter(function(u){ return u.ativo && u.trocarSenha && u.nivel!=='GESTOR'; });
+    c.innerHTML='<h2>Usuários</h2><div class="tiles" style="margin-bottom:10px"><div class="tile"><b>'+cont.AGENTE+'</b><span>Agentes ativos</span></div><div class="tile"><b>'+cont.GERENCIA+'</b><span>Gerência</span></div><div class="tile"><b>'+cont.GESTOR+'</b><span>Gestores</span></div></div>'+
+      '<div class="btns" style="margin-top:0"><button class="btn ambar" data-a="novoUsuario">+ Cadastrar usuário</button><button class="btn sec" data-a="importarUsuarios">Importar lista</button></div>'+
+      (pend.length?'<div class="aviso" style="margin-top:12px"><b>'+pend.length+'</b> pessoa(s) ainda não fizeram o primeiro acesso: '+esc(pend.slice(0,8).map(function(u){return u.matricula;}).join(', '))+(pend.length>8?'…':'')+
+        '<div class="btns"><button class="btn sec peq" data-a="aplicarSenhaInicial">Definir senha inicial (matrícula + @) para essas pessoas</button></div></div>':'')+
+      '<input type="search" id="uBusca" style="margin-top:10px" placeholder="Buscar por nome ou matrícula" value="'+esc(S.sub.buscaU||'')+'">'+
+      '<div style="margin-top:10px">'+vis.map(function(u){
+        return '<div class="card toque" data-a="editarUsuario" data-m="'+esc(u.matricula)+'"><div class="linha"><b>'+esc(u.nome)+'</b><span class="esp"></span><span class="tag '+(u.nivel==='GESTOR'?'t-ambar':u.nivel==='GERENCIA'?'t-azul':'t-cinza')+'">'+u.nivel+'</span>'+(u.ativo?'':'<span class="tag t-alerta">Inativo</span>')+'</div>'+
+          '<div class="sub">mat. '+esc(u.matricula)+(u.emailAtivo?' · ✉️ e-mail ativo':'')+(u.trocarSenha&&u.ativo?' · aguardando 1º acesso/nova senha':'')+'</div></div>';
+      }).join('')+'</div>';
+    $('#uBusca').oninput=function(){ S.sub.buscaU=this.value; clearTimeout(this._t); this._t=setTimeout(function(){ ir('usuarios'); setTimeout(function(){ var n=$('#uBusca'); if(n){n.focus(); n.setSelectionRange(n.value.length,n.value.length);} },0); },400); };
+  }).catch(function(e){ c.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+};
+function formUsuario(u){
+  var novo=!u; u=u||{matricula:'',nome:'',nivel:'AGENTE',ativo:true};
+  abrirFolha('<h2>'+(novo?'Cadastrar usuário':'Editar usuário')+'</h2>'+
+    '<label class="campo"><span>Matrícula (será o login)</span><input type="text" id="uMat" value="'+esc(u.matricula)+'" '+(novo?'':'disabled')+' autocapitalize="characters"></label>'+
+    '<label class="campo"><span>Nome completo</span><input type="text" id="uNome" value="'+esc(u.nome)+'"></label>'+
+    '<label class="campo"><span>Nível de acesso</span><select id="uNivel">'+[['AGENTE','AGENTE — troca horários'],['GERENCIA','GERÊNCIA — despacha permutas'],['GESTOR','GESTOR — acesso total']].map(function(n){return '<option value="'+n[0]+'"'+(u.nivel===n[0]?' selected':'')+'>'+n[1]+'</option>';}).join('')+'</select></label>'+
+    '<label class="campo"><span>Situação</span><select id="uAtivo"><option value="SIM"'+(u.ativo?' selected':'')+'>Ativo</option><option value="NAO"'+(!u.ativo?' selected':'')+'>Inativo (sem acesso)</option></select></label>'+
+    '<div class="btns"><button class="btn sec" data-a="fechar">Cancelar</button><button class="btn" id="uBtn">'+(novo?'Cadastrar':'Salvar')+'</button></div>'+
+    (novo?'':'<div class="btns"><button class="btn ambar" data-a="resetarSenha" data-m="'+esc(u.matricula)+'">Gerar nova senha</button></div>'));
+  $('#uBtn').onclick=function(){ var b=this; trava(b,true);
+    api('salvarUsuario',{novo:novo, matricula:$('#uMat').value, nome:$('#uNome').value, nivel:$('#uNivel').value, ativo:$('#uAtivo').value})
+      .then(function(r){ if(r.senhaTemporaria) mostrarSenha(r.usuario, r.senhaTemporaria); else { fecharFolha(); toast(r.aviso||'Usuário salvo.'); } ir('usuarios'); })
+      .catch(function(e){ trava(b,false); toast(e.message,true); });
+  };
+}
+function mostrarSenha(u, senha){
+  abrirFolha('<h2>Senha temporária</h2><div><b>'+esc(u.nome)+'</b> · matrícula <b>'+esc(u.matricula)+'</b></div>'+
+    '<div class="senha-grande">'+esc(senha)+'</div><div class="aviso">Senha inicial = matrícula seguida de @. Avise o usuário para entrar o quanto antes: no primeiro acesso ele cria uma senha própria.</div>'+
+    '<button class="btn bloco" data-a="fechar">Entendi</button>');
+}
+
+function telaImportar(){
+  abrirFolha('<h2>Importar lista de usuários</h2>'+
+    '<div class="sub">Cole uma pessoa por linha: <b>matrícula</b> e <b>nome</b>. Pode copiar direto de uma planilha (duas colunas). Quem já estiver cadastrado é ignorado.</div>'+
+    '<label class="campo"><span>Nível de acesso</span><select id="imNivel"><option value="AGENTE">AGENTE</option><option value="GERENCIA">GERÊNCIA</option><option value="GESTOR">GESTOR</option></select></label>'+
+    '<label class="campo"><span>Lista</span><textarea id="imTexto" style="min-height:200px;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="26\tElaine Rodrigues de Souza Silva&#10;68\tCharles da Silveira Ribeiro"></textarea></label>'+
+    '<div id="imCont" class="sub"></div>'+
+    '<div class="btns"><button class="btn sec" data-a="fechar">Cancelar</button><button class="btn" id="imBtn">Importar</button></div>');
+  var conta=function(){ var n=$('#imTexto').value.split(/\r?\n/).filter(function(l){ return l.trim() && !/matr[ií]cula/i.test(l); }).length; $('#imCont').textContent = n ? n+' pessoa(s) na lista' : ''; };
+  $('#imTexto').oninput=conta;
+  $('#imBtn').onclick=function(){ var b=this; trava(b,true);
+    api('importarUsuarios',{texto:$('#imTexto').value, nivel:$('#imNivel').value}).then(function(r){ mostrarImportacao(r); ir('usuarios'); })
+      .catch(function(e){ trava(b,false); toast(e.message,true); });
+  };
+}
+function mostrarImportacao(r){
+  var criados=r.filter(function(x){return x.senha;});
+  S.sub.importados=criados;
+  abrirFolha('<h2>Importação concluída</h2>'+
+    '<div class="aviso verde"><b>'+criados.length+'</b> cadastrado(s)'+(r.length-criados.length?' · '+(r.length-criados.length)+' ignorado(s)':'')+'.</div>'+
+    (criados.length?'<div class="aviso">A senha de primeiro acesso de cada um é a <b>matrícula seguida de @</b> (ex.: 26@). Avise a equipe para entrar e criar a senha pessoal o quanto antes.</div>':'')+
+    '<div style="overflow-x:auto"><table class="tabela"><tr><th>Matrícula</th><th>Nome</th><th>Senha / situação</th></tr>'+
+    r.map(function(x){ return '<tr><td>'+esc(x.matricula)+'</td><td>'+esc(x.nome)+'</td><td>'+(x.senha?'<b>'+esc(x.senha)+'</b>':'<span class="sub">'+esc(x.situacao)+'</span>')+'</td></tr>'; }).join('')+'</table></div>'+
+    '<div class="btns">'+(criados.length?'<button class="btn" data-a="imprimirSenhas">'+svg('impressora',20)+' Imprimir fichas</button>':'')+'<button class="btn sec" data-a="fechar">Fechar</button></div>');
+}
+/** Fichas recortáveis com matrícula e senha temporária */
+function docSenhas(l){
+  return '<div class="doc-imp"><h1>Permuta Fácil — Acesso inicial</h1><div class="imp-sub">Recorte e entregue cada ficha ao seu dono. No primeiro acesso, o sistema pede para criar uma senha pessoal.</div>'+
+    '<div class="fichas">'+l.map(function(x){
+      return '<div class="ficha"><b>Permuta Fácil</b><div>'+esc(x.nome)+'</div><div>Matrícula (login): <b>'+esc(x.matricula)+'</b></div><div>Senha temporária: <b>'+esc(x.senha)+'</b></div>'+(S.url?'<div class="ficha-url">'+esc(S.url)+'</div>':'')+'</div>';
+    }).join('')+'</div></div>';
+}
+
+/* ---------- Registro (log) ---------- */
+TELAS.registro = function(c){
+  var f=S.sub.log||{};
+  c.innerHTML='<h2>Registro de ações</h2><div class="sub" style="margin-bottom:8px">Tudo o que cada pessoa fez no sistema, do mais recente para o mais antigo.</div>'+
+    '<input type="search" id="lgTxt" placeholder="Buscar: nome, matrícula, ação (ex.: DEFERIR)" value="'+esc(f.texto||'')+'">'+
+    '<div class="duas"><label class="campo"><span>De</span><input type="date" id="lgDe" value="'+esc(f.de||'')+'"></label><label class="campo"><span>Até</span><input type="date" id="lgAte" value="'+esc(f.ate||'')+'"></label></div>'+
+    '<div class="btns" style="margin-top:0"><button class="btn sec peq" data-a="filtrarLog">Filtrar</button><button class="btn sec peq" data-a="exportarLog">Baixar CSV</button></div><div id="lgLista">'+carregando()+'</div>';
+  api('lerLog',{texto:f.texto, de:f.de, ate:f.ate, limite:400}).then(function(l){
+    S.sub.logDados=l;
+    $('#lgLista').innerHTML = l.length ? '<div class="sub" style="margin:8px 2px">'+l.length+' registro(s)'+(l.length>=400?' (mostrando os 400 mais recentes — use os filtros)':'')+'</div>'+l.map(function(x){
+      var det=x.detalhes; try{ det=JSON.stringify(JSON.parse(det),null,1); }catch(e){}
+      return '<div class="card log-item"><div class="linha"><b>'+esc(x.acao)+'</b><span class="esp"></span><span class="sub">'+esc(x.dataHora.slice(8,10)+'/'+x.dataHora.slice(5,7)+'/'+x.dataHora.slice(0,4)+' '+x.dataHora.slice(11))+'</span></div>'+
+        '<div class="sub">'+esc(x.nome)+' · '+esc(x.matricula)+' · '+esc(x.nivel)+(x.entidadeId?' · '+esc(x.entidade)+' '+esc(x.entidadeId):'')+'</div>'+(det?'<pre>'+esc(det)+'</pre>':'')+'</div>';
+    }).join('') : '<div class="vazio">Nenhum registro.</div>';
+  }).catch(function(e){ $('#lgLista').innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+};
+
+/* ---------- Mais (Gestor) ---------- */
+TELAS.mais = function(c){
+  c.innerHTML='<h2>Mais opções</h2>'+[['escalas','Escalas (operações)','lista'],['relatorio','Relatórios','grafico'],['feiraGestor','Ver as ofertas (horários disponíveis)','feira'],['config','Configurações do sistema','relogio'],['avisos','Meus avisos','sino'],['perfil','Meu perfil e notificações','pessoa']].map(function(x){
+    return '<div class="card toque" data-a="ir" data-t="'+x[0]+'"><div class="linha">'+svg(x[2],24)+'<b>'+x[1]+'</b></div></div>';
+  }).join('');
+};
+TELAS.escalas = function(c){
+  api('listarEscalas').then(function(l){
+    S.sub.escalasG=l; S.escalas=l.filter(function(e){return e.ativo;}).map(function(e){return e.nome;});
+    c.innerHTML='<h2>Escalas</h2><div class="sub" style="margin-bottom:10px">Lista de escalas (operações) que os agentes escolhem ao ofertar um horário e ao marcar o que aceitam em troca.</div>'+
+      '<form id="fEscala" class="duas" style="grid-template-columns:1fr auto"><input type="text" id="escNome" maxlength="80" placeholder="Nome da nova escala"><button class="btn">Adicionar</button></form>'+
+      '<div style="margin-top:12px">'+(l.length?l.map(function(e){
+        return '<div class="card"><div class="linha"><b>'+esc(e.nome)+'</b><span class="esp"></span>'+(e.ativo?'<span class="tag t-ok">Ativa</span>':'<span class="tag t-cinza">Inativa</span>')+'</div>'+
+          '<div class="btns"><button class="btn sec peq" data-a="renomearEscala" data-id="'+e.id+'">Renomear</button><button class="btn sec peq'+(e.ativo?' perigo':'')+'" data-a="ativarEscala" data-id="'+e.id+'">'+(e.ativo?'Desativar':'Reativar')+'</button></div></div>';
+      }).join(''):'<div class="vazio">Nenhuma escala cadastrada ainda.</div>')+'</div>'+
+      '<p class="sub">Desativar uma escala tira ela da lista para novos horários, mas não altera os horários que já estão em oferta. Renomear atualiza também os horários e opções abertos.</p>';
+    $('#fEscala').onsubmit=function(ev){ ev.preventDefault(); var b=this.querySelector('button'); trava(b,true);
+      api('salvarEscala',{nome:$('#escNome').value}).then(function(){ toast('Escala cadastrada.'); ir('escalas'); }).catch(function(e){ trava(b,false); toast(e.message,true); }); };
+  }).catch(function(e){ c.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+};
+TELAS.feiraGestor = function(c){ S.sub.abaPerm='ofertas'; ir('permutas'); };
+TELAS.config = function(c){
+  api('lerConfig').then(function(l){
+    c.innerHTML='<h2>Configurações</h2>'+l.map(function(x){
+      return '<label class="campo"><span>'+esc(x.chave)+'</span><input type="'+'text'+'" data-chave="'+esc(x.chave)+'" value="'+esc(x.valor)+'"><div class="sub">'+esc(x.descricao)+'</div></label>';
+    }).join('')+'<button class="btn bloco" id="cfgBtn">Salvar configurações</button>';
+    $('#cfgBtn').onclick=function(){ var b=this; trava(b,true);
+      api('salvarConfig',{itens:$$('[data-chave]').map(function(i){return {chave:i.dataset.chave, valor:i.value};})})
+        .then(function(){ toast('Configurações salvas.'); return api('estado'); }).then(function(e){ aplicarEstado(e); ir('config'); })
+        .catch(function(e){ trava(b,false); toast(e.message,true); });
+    };
+  }).catch(function(e){ c.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+};
+
+/* =========================================================
+   AVISOS E PERFIL (todos)
+   ========================================================= */
+TELAS.avisos = function(c){
+  api('notificacoes').then(function(l){
+    c.innerHTML='<h2>Avisos</h2>'+(l.length?l.map(function(n){
+      return '<div class="card" style="'+(n.lida?'':'border-left:4px solid var(--ambar)')+'"><div class="linha"><b>'+esc(n.titulo)+'</b><span class="esp"></span><span class="sub">'+esc(tsBR(n.criadoEm))+'</span></div><div style="margin-top:4px">'+esc(n.mensagem)+'</div></div>';
+    }).join(''):'<div class="vazio">Nenhum aviso.</div>');
+    if(l.some(function(n){return !n.lida;})) api('marcarLidas').then(function(){ S.naoLidas=0; atualizarBolhas(); }).catch(function(){});
+  }).catch(function(e){ c.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+};
+var TIPOS_EMAIL=[['proposta','Quando eu receber uma proposta de troca'],['compativel','Quando surgir uma permuta compatível (os dois querem)'],['interesse','Quando surgir uma oferta do meu interesse']];
+function desenharEmail(){
+  var box=$('#mailBox'); if(!box) return;
+  api('infoEmail').then(function(m){
+    if(!m.habilitado){ box.innerHTML='<div class="sub">Os avisos por e-mail estão desligados pelo Gestor.</div>'; return; }
+    box.innerHTML=(m.ativo?'<div class="aviso verde">✅ Avisos por e-mail ativados para <b>'+esc(m.email)+'</b>.</div>':'<div class="sub" style="margin-bottom:6px">Cadastre seu e-mail para receber os avisos importantes também na sua caixa de entrada.</div>')+
+      '<label class="campo"><span>Seu e-mail</span><input type="text" id="mEmail" inputmode="email" autocomplete="email" placeholder="seunome@gmail.com" value="'+esc(m.email)+'"></label>'+
+      '<div class="rot" style="font-size:13px;font-weight:600;color:var(--suave);margin:6px 0">Quero receber e-mail:</div>'+
+      TIPOS_EMAIL.map(function(t){ var on=m.tipos.indexOf(t[0])>=0; return '<label class="radio'+(on?' on':'')+'" style="align-items:center"><input type="checkbox" class="mTipo" value="'+t[0]+'"'+(on?' checked':'')+'><div>'+t[1]+'</div></label>'; }).join('')+
+      '<div class="btns"><button class="btn" id="mSalvar">'+(m.ativo?'Salvar alterações':'Ativar e enviar e-mail de teste')+'</button></div>'+
+      (m.ativo?'<button class="btn perigo sec peq" style="margin-top:8px" id="mDesativar">Parar de receber e-mails</button>':'')+
+      '<p class="sub" style="margin:10px 2px 0">Se não encontrar o e-mail, confira a pasta de <b>spam</b> ou <b>promoções</b> e marque como "não é spam".</p>';
+    $$('#mailBox .mTipo').forEach(function(c){ c.onchange=function(){ c.closest('.radio').classList.toggle('on',c.checked); }; });
+    $('#mSalvar').onclick=function(){ var b=this; trava(b,true);
+      var tipos=$$('#mailBox .mTipo').filter(function(c){return c.checked;}).map(function(c){return c.value;});
+      api('salvarEmail',{email:$('#mEmail').value, tipos:tipos}).then(function(r){ toast(r.testeEnviado?'Pronto! Enviamos um e-mail de teste.':'E-mail salvo. Não foi possível enviar o teste agora.'); desenharEmail(); })
+        .catch(function(e){ trava(b,false); toast(e.message,true); });
+    };
+    var dz=$('#mDesativar'); if(dz) dz.onclick=function(){ api('desativarEmail').then(function(){ toast('Você não vai mais receber e-mails.'); desenharEmail(); }).catch(function(e){ toast(e.message,true); }); };
+  }).catch(function(e){ box.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
+}
+TELAS.perfil = function(c){
+  var u=S.usuario;
+  c.innerHTML='<h2>Meu perfil</h2><div class="card"><b>'+esc(u.nome)+'</b><div class="sub">Matrícula '+esc(u.matricula)+' · '+esc(u.nivel)+'</div></div>'+
+    (u.nivel==='AGENTE'?'<h3>Avisos por e-mail</h3><div class="card" id="mailBox">'+carregando()+'</div>':'')+
+    '<h3>Notificações no celular</h3><div class="card" id="pushBox"></div>'+
+    '<h3>Conta</h3><div class="btns"><button class="btn sec" data-a="trocarSenha">Trocar senha</button><button class="btn perigo sec" data-a="sair">Sair</button></div>';
+  if(u.nivel==='AGENTE') desenharEmail();
+  desenharPush();
+};
+
+/* =========================================================
+   APLICATIVO INSTALÁVEL + NOTIFICAÇÕES PUSH (Firebase)
+   ========================================================= */
+var FB_VERSAO='10.12.2';
+var Push = {
+  ios: /iPhone|iPad|iPod/i.test(navigator.userAgent),
+  instalado: (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true,
+  suportado: function(){ return FORA_DO_GOOGLE && 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window && !!(CFG.firebase && CFG.firebase.apiKey && CFG.vapidKey); },
+  _fb: null,
+  carregar: function(){
+    if(Push._fb) return Push._fb;
+    var script=function(src){ return new Promise(function(ok,erro){ var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=function(){ erro(new Error('Não foi possível carregar o Firebase.')); }; document.head.appendChild(s); }); };
+    Push._fb = script('https://www.gstatic.com/firebasejs/'+FB_VERSAO+'/firebase-app-compat.js')
+      .then(function(){ return script('https://www.gstatic.com/firebasejs/'+FB_VERSAO+'/firebase-messaging-compat.js'); })
+      .then(function(){
+        if(!firebase.apps.length) firebase.initializeApp(CFG.firebase);
+        var m=firebase.messaging();
+        m.onMessage(function(p){ var n=p.notification||{}; toast((n.title?n.title+': ':'')+(n.body||'')); if(S.token) api('pulso').then(function(r){ S.naoLidas=r.naoLidas; if(r.despachosPendentes!=null) S.despachos=r.despachosPendentes; atualizarBolhas(); }).catch(function(){}); });
+        return m;
+      });
+    return Push._fb;
+  },
+  token: function(){
+    return Promise.all([Push.carregar(), navigator.serviceWorker.ready]).then(function(x){ return x[0].getToken({ vapidKey: CFG.vapidKey, serviceWorkerRegistration: x[1] }); });
+  },
+  ativar: function(){
+    if(!Push.suportado()) return Promise.reject(new Error('Este aparelho não aceita notificações por aqui.'));
+    return Notification.requestPermission().then(function(p){
+      if(p!=='granted') throw new Error(p==='denied'?'As notificações foram bloqueadas. Libere nas configurações do navegador.':'Você não permitiu as notificações.');
+      return Push.token();
+    }).then(function(t){
+      if(!t) throw new Error('Não foi possível ativar neste aparelho.');
+      guardar('push_token', t);
+      return api('registrarPush',{token:t, aparelho:navigator.userAgent.slice(0,120)});
+    });
+  },
+  renovar: function(){
+    if(!Push.suportado() || Notification.permission!=='granted' || Push._renovado) return;
+    Push._renovado=true;
+    Push.token().then(function(t){ if(!t) return; guardar('push_token', t); return api('registrarPush',{token:t, aparelho:navigator.userAgent.slice(0,120)}); }).catch(function(){});
+  },
+  desligarAqui: function(){
+    var t=ler('push_token'); if(!t || !S.token) return Promise.resolve();
+    return api('removerPush',{token:t}).then(function(){ guardar('push_token',null); });
+  }
+};
+var convitePWA=null;
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); convitePWA=e; if(S.tela==='perfil') desenharPush(); });
+if(FORA_DO_GOOGLE && 'serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+
+function desenharPush(){
+  var box=$('#pushBox'); if(!box) return;
+  var h='';
+  if(!FORA_DO_GOOGLE){
+    h='<div class="sub">As notificações funcionam no <b>aplicativo Permuta Fácil</b>'+(S.url && !/script\.google\.com/.test(S.url)?': <a href="'+esc(S.url)+'" target="_blank" rel="noopener">abrir o aplicativo</a>':'')+'.</div>';
+    box.innerHTML=h; return;
+  }
+  if(!Push.instalado){
+    if(convitePWA) h+='<div class="aviso azul">Instale o Permuta Fácil no celular: ele ganha um ícone e abre como aplicativo.<div class="btns"><button class="btn" id="btnInstalar">'+svg('plus',18)+' Instalar aplicativo</button></div></div>';
+    else if(Push.ios) h+='<div class="aviso azul"><b>No iPhone:</b> toque em <b>Compartilhar</b> (quadrado com seta) › <b>Adicionar à Tela de Início</b>. Depois abra o Permuta Fácil pelo ícone novo e volte aqui para ativar as notificações.</div>';
+    else h+='<div class="sub" style="margin-bottom:8px">Dica: no menu do navegador (⋮), toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</div>';
+  }
+  if(!Push.suportado()){
+    h+= Push.ios && !Push.instalado ? '' : '<div class="sub">'+(CFG.firebase&&CFG.vapidKey?'Este navegador não aceita notificações. No Android, use o Chrome.':'As notificações ainda não foram configuradas pelo Gestor.')+'</div>';
+  } else if(Notification.permission==='denied'){
+    h+='<div class="aviso verm">As notificações estão <b>bloqueadas</b> para o Permuta Fácil neste aparelho. Para liberar: toque no cadeado ao lado do endereço (ou em Configurações do app) › <b>Notificações</b> › <b>Permitir</b>. Depois volte aqui.</div>';
+  } else if(Notification.permission==='granted' && ler('push_token')){
+    h+='<div class="aviso verde">🔔 Notificações <b>ativadas neste aparelho</b>.</div><div class="btns"><button class="btn sec" id="btnTestePush">Enviar teste</button><button class="btn perigo sec" id="btnDesligarPush">Desativar aqui</button></div>';
+  } else {
+    h+='<div class="sub" style="margin-bottom:8px">Receba na tela do celular, na hora, os avisos de propostas, permutas compatíveis, ofertas do seu interesse e despachos.</div><button class="btn bloco" id="btnAtivarPush">🔔 Ativar notificações</button>';
+  }
+  box.innerHTML=h;
+  var bi=$('#btnInstalar'); if(bi) bi.onclick=function(){ convitePWA.prompt(); convitePWA.userChoice.then(function(){ convitePWA=null; desenharPush(); }); };
+  var ba=$('#btnAtivarPush'); if(ba) ba.onclick=function(){ trava(ba,true); Push.ativar().then(function(){ toast('Notificações ativadas! Vamos mandar um teste.'); return api('testarPush').catch(function(e){ toast(e.message,true); }); }).catch(function(e){ toast(e.message,true); }).then(desenharPush); };
+  var bt=$('#btnTestePush'); if(bt) bt.onclick=function(){ trava(bt,true); api('testarPush').then(function(){ toast('Teste enviado. Confira a notificação.'); }).catch(function(e){ toast(e.message,true); }).then(function(){ trava(bt,false); }); };
+  var bd=$('#btnDesligarPush'); if(bd) bd.onclick=function(){ Push.desligarAqui().then(function(){ toast('Notificações desativadas neste aparelho.'); }).catch(function(e){ toast(e.message,true); }).then(desenharPush); };
+}
+
+/* =========================================================
+   AÇÕES (cliques)
+   ========================================================= */
+var ACT = {
+  ir:function(d){ fecharFolha(); ir(d.t); },
+  fechar:function(){ fecharFolha(); },
+  fecharFundo:function(d,el,ev){ if(ev.target===el) fecharFolha(); },
+  sair:function(){ Push.desligarAqui().catch(function(){}).then(function(){ return api('sair'); }).catch(function(){}).then(function(){ sairLocal(); }); },
+  trocarSenha:function(){ telaTrocarSenha(false); },
+  // feira
+  modoFeira:function(d){ S.sub.feiraModo=d.m; desenharFeira(); },
+  ocalDia:function(d){ S.sub.calDia=d.d; S.sub.calMes=d.d.slice(0,7); desenharFeira(); var t=$('.odia-tit'); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); },
+  ocalMes:function(d){ var y=+S.sub.calMes.slice(0,4), m=+S.sub.calMes.slice(5,7)-1+(+d.d); var dt=new Date(y,m,1); S.sub.calMes=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0'); desenharFeira(); },
+  filtroFeira:function(d){ S.sub.feiraFiltro=d.f; desenharFeira(); },
+  abrirOferta:function(d){ abrirOferta(d.id); },
+  novoHorario:function(){ novoHorario(); },
+  calDia:function(d){ var c=S.cal[d.cal]; if(!c) return; if(c.multi){ var p=c.sel.indexOf(d.d); if(p>=0) c.sel.splice(p,1); else c.sel.push(d.d); } else c.sel=[d.d]; calDesenhar(d.cal); c.onChange&&c.onChange(c.sel); },
+  calMes:function(d){ var c=S.cal[d.cal]; var y=+c.mes.slice(0,4), m=+c.mes.slice(5,7)-1+(+d.d); var dt=new Date(y,m,1); c.mes=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0'); calDesenhar(d.cal); },
+  togCal:function(d){ var w=$('#'+d.cal+'Wrap'); w.classList.toggle('oculto'); calDesenhar(d.cal); },
+  limparSelPref:function(){ S.cal.pref.sel=[]; $$('#prefsAdd .chip').forEach(function(c){c.classList.remove('on');}); calDesenhar('pref'); contarPrefNovas(); },
+  compartilharOferta:function(d){ compartilharOferta(d.id); },
+  escCard:function(d){
+    S.sub.escSel[d.g]=d.v;
+    $$('#ec_'+d.g+' .esc-card').forEach(function(b){ b.classList.toggle('on', b.dataset.v===d.v); });
+  },
+  abrirAddPref:function(){ $('#prefsAdd').classList.remove('oculto'); $('#btnAddPref').classList.add('oculto'); S.cal.pref.sel=[]; $$('#prefsAdd .chip').forEach(function(c){c.classList.remove('on');}); calDesenhar('pref'); contarPrefNovas(); },
+  fecharAddPref:function(){ $('#prefsAdd').classList.add('oculto'); $('#btnAddPref').classList.remove('oculto'); },
+  togTurnoPref:function(d,el){ el.classList.toggle('on'); contarPrefNovas(); },
+  confAddPref:function(){
+    var dias=S.cal.pref.sel.slice(); if(!dias.length) return toast('Marque pelo menos um dia no calendário.',true);
+    var escala=S.sub.escSel.pEsc||'', turnos=$$('#prefsAdd .chip.on').map(function(c){return c.dataset.t;}); if(!turnos.length) turnos=[''];
+    var n=0;
+    dias.forEach(function(data){ turnos.forEach(function(t){
+      if(S.sub.prefs.some(function(p){ return p.data===data&&p.turno===t&&p.escala===escala; })) return;
+      S.sub.prefs.push({escala:escala, data:data, turno:t}); n++;
+    }); });
+    ordenarPrefs(S.sub.prefs); desenharPrefs(); ACT.limparSelPref();
+    toast(n ? n+' opç'+(n>1?'ões adicionadas':'ão adicionada')+'.' : 'Essas opções já estavam na lista.');
+  },
+  remOpcao:function(d){ S.sub.prefs.splice(+d.i,1); desenharPrefs(); },
+  limparPrefs:function(){ S.sub.prefs=[]; desenharPrefs(); },
+  renomearEscala:function(d){
+    var e=(S.sub.escalasG||[]).filter(function(x){return x.id===d.id;})[0]; if(!e) return;
+    abrirFolha('<h2>Renomear escala</h2><label class="campo"><span>Nome</span><input type="text" id="rnNome" maxlength="80" value="'+esc(e.nome)+'"></label><div class="btns"><button class="btn sec" data-a="fechar">Cancelar</button><button class="btn" id="rnBtn">Salvar</button></div>');
+    $('#rnBtn').onclick=function(){ var b=this; trava(b,true);
+      api('salvarEscala',{id:e.id, nome:$('#rnNome').value, ativo:e.ativo?'SIM':'NAO'}).then(function(){ fecharFolha(); toast('Escala renomeada.'); ir('escalas'); }).catch(function(x){ trava(b,false); toast(x.message,true); }); };
+  },
+  ativarEscala:function(d){
+    var e=(S.sub.escalasG||[]).filter(function(x){return x.id===d.id;})[0]; if(!e) return;
+    api('salvarEscala',{id:e.id, nome:e.nome, ativo:e.ativo?'NAO':'SIM'}).then(function(){ toast(e.ativo?'Escala desativada.':'Escala reativada.'); ir('escalas'); }).catch(function(x){ toast(x.message,true); });
+  },
+  editarHorario:function(d){ editarHorario(d.id); },
+  retirarHorario:function(d,el){
+    confirmar('Retirar oferta?','O horário sai de Ofertas e as propostas pendentes para ele serão canceladas.','Retirar',true).then(function(ok){ if(!ok) return;
+      api('retirarOferta',{id:d.id}).then(function(){ toast('Horário retirado.'); ir('horarios'); }).catch(function(e){ toast(e.message,true); }); });
+  },
+  // pedidos
+  abaPedidos:function(d){ S.sub.abaPedidos=d.aba; desenharPedidos(); },
+  aceitar:function(d){
+    var s=achaPedido(d.id);
+    confirmar('Aceitar a troca?','Você sai de <b>'+esc(fmtHorE(s.alvo))+'</b> e vai para <b>'+esc(fmtHorE(s.origem))+'</b>, trocando com '+esc(s.solicitanteNome)+'.<br><br>As demais propostas que envolvem esses horários serão canceladas e a permuta vai para despacho da Gerência.','Aceitar').then(function(ok){ if(!ok) return;
+      api('responder',{id:d.id, aceitar:true}).then(function(){ toast('Troca aceita! Aguardando a Gerência.'); S.sub.abaPedidos='permutas'; ir('pedidos'); }).catch(function(e){ toast(e.message,true); ir('pedidos'); }); });
+  },
+  recusar:function(d){
+    abrirFolha('<h2>Recusar proposta</h2><label class="campo"><span>Motivo (opcional, o colega verá)</span><textarea id="rMot" maxlength="300"></textarea></label><div class="btns"><button class="btn sec" data-a="fechar">Voltar</button><button class="btn perigo" id="rBtn">Recusar</button></div>');
+    $('#rBtn').onclick=function(){ var b=this; trava(b,true);
+      api('responder',{id:d.id, aceitar:false, motivo:$('#rMot').value}).then(function(){ fecharFolha(); toast('Proposta recusada.'); ir('pedidos'); }).catch(function(e){ trava(b,false); toast(e.message,true); }); };
+  },
+  cancelarPedido:function(d){
+    confirmar('Cancelar proposta?','Você sairá da fila deste horário.','Cancelar proposta',true).then(function(ok){ if(!ok) return;
+      api('cancelarSolicitacao',{id:d.id}).then(function(){ toast('Proposta cancelada.'); ir('pedidos'); }).catch(function(e){ toast(e.message,true); }); });
+  },
+  desistir:function(d){
+    abrirFolha('<h2>Desistir da permuta?</h2><div class="aviso">O colega e a Gerência serão avisados e os dois horários voltam para Ofertas (se ainda estiverem no prazo).</div><label class="campo"><span>Motivo (opcional)</span><textarea id="dsMot" maxlength="300"></textarea></label><div class="btns"><button class="btn sec" data-a="fechar">Voltar</button><button class="btn perigo" id="dsBtn">Desistir</button></div>');
+    $('#dsBtn').onclick=function(){ var b=this; trava(b,true);
+      api('desistir',{id:d.id, motivo:$('#dsMot').value}).then(function(){ fecharFolha(); toast('Você desistiu da permuta.'); ir('pedidos'); }).catch(function(e){ trava(b,false); fecharFolha(); toast(e.message,true); ir('pedidos'); }); };
+  },
+  // gerência / gestor
+  despachar:function(d){ despachar(d.id, d.d); },
+  filtroHist:function(d){ S.sub.filtroHist=d.f; ir(S.tela); },
+  imprimirHist:function(){
+    var l=S.sub.lista; if(!l) return toast('Aguarde a lista carregar.',true);
+    var html=docHistorico(l, S.sub.histDesc||{});
+    $('#impressao').innerHTML=html;
+    if(window.DEMO){
+      abrirFolha('<h2>Prévia da impressão</h2><div class="aviso azul">Nesta demonstração o navegador não permite imprimir. No sistema publicado, o botão abre a janela de impressão (dá para salvar em PDF), em folha A4 deitada, assim:</div><div class="prev-imp">'+html+'</div><button class="btn sec bloco" style="margin-top:12px" data-a="fechar">Fechar</button>');
+      return;
+    }
+    setTimeout(function(){ try{ window.print(); }catch(e){ toast('Não foi possível abrir a impressão neste navegador.',true); } },50);
+  },
+  abaPerm:function(d){ S.sub.abaPerm=d.aba; ir('permutas'); },
+  gCancelarSol:function(d){
+    abrirFolha('<h2>Cancelar permuta (Gestor)</h2><label class="campo"><span>Motivo (obrigatório)</span><textarea id="gMot" maxlength="300"></textarea></label><div class="btns"><button class="btn sec" data-a="fechar">Voltar</button><button class="btn perigo" id="gBtn">Cancelar permuta</button></div>');
+    $('#gBtn').onclick=function(){ var b=this; trava(b,true);
+      api('cancelarSolicitacaoAdmin',{id:d.id, motivo:$('#gMot').value}).then(function(){ fecharFolha(); toast('Cancelada.'); ir('permutas'); }).catch(function(e){ trava(b,false); toast(e.message,true); }); };
+  },
+  gRetirarOferta:function(d){
+    abrirFolha('<h2>Retirar oferta</h2><label class="campo"><span>Motivo</span><textarea id="goMot" maxlength="300"></textarea></label><div class="btns"><button class="btn sec" data-a="fechar">Voltar</button><button class="btn perigo" id="goBtn">Retirar</button></div>');
+    $('#goBtn').onclick=function(){ var b=this; trava(b,true);
+      api('cancelarOfertaAdmin',{id:d.id, motivo:$('#goMot').value}).then(function(){ fecharFolha(); toast('Horário retirado.'); ir('permutas'); }).catch(function(e){ trava(b,false); toast(e.message,true); }); };
+  },
+  novoUsuario:function(){ formUsuario(null); },
+  importarUsuarios:function(){ telaImportar(); },
+  aplicarSenhaInicial:function(){
+    confirmar('Definir senha inicial?','Todas as pessoas que ainda <b>não fizeram o primeiro acesso</b> passam a entrar com a <b>matrícula seguida de @</b> (ex.: 26@). Quem já criou a própria senha não é afetado.','Definir senha inicial').then(function(ok){ if(!ok) return;
+      api('aplicarSenhaInicial').then(function(r){ toast(r.alterados+' usuário(s) com a senha inicial matrícula + @.'); ir('usuarios'); }).catch(function(e){ toast(e.message,true); }); });
+  },
+  imprimirSenhas:function(){
+    var html=docSenhas(S.sub.importados||[]); $('#impressao').innerHTML=html;
+    if(window.DEMO){ toast('Nesta demonstração o navegador não permite imprimir. No sistema publicado abre a janela de impressão.'); return; }
+    setTimeout(function(){ try{ window.print(); }catch(e){ toast('Não foi possível abrir a impressão.',true); } },50);
+  },
+  editarUsuario:function(d){ formUsuario((S.sub.usuarios||[]).filter(function(u){return u.matricula===d.m;})[0]); },
+  resetarSenha:function(d){
+    confirmar('Gerar nova senha?','A senha atual de '+esc(d.m)+' deixa de funcionar e ele será desconectado de todos os aparelhos.','Gerar nova senha').then(function(ok){ if(!ok) return;
+      api('resetarSenha',{matricula:d.m}).then(function(r){ mostrarSenha(r.usuario, r.senhaTemporaria); ir('usuarios'); }).catch(function(e){ toast(e.message,true); }); });
+  },
+  filtrarLog:function(){ S.sub.log={texto:$('#lgTxt').value, de:$('#lgDe').value, ate:$('#lgAte').value}; ir('registro'); },
+  exportarLog:function(){
+    var l=S.sub.logDados||[]; if(!l.length) return toast('Nada para exportar.',true);
+    var q=function(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; };
+    var csv='﻿'+['data_hora','matricula','nome','nivel','acao','entidade','entidade_id','detalhes'].join(';')+'\n'+l.map(function(x){ return [x.dataHora,x.matricula,x.nome,x.nivel,x.acao,x.entidade,x.entidadeId,x.detalhes].map(q).join(';'); }).join('\n');
+    try{ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='registro-permuta-facil.csv'; document.body.appendChild(a); a.click(); a.remove(); }
+    catch(e){ toast('Seu navegador bloqueou o download. O registro completo está na aba "Log" da planilha.',true); }
+  },
+};
+document.addEventListener('click', function(ev){
+  var el=ev.target.closest('[data-a]'); if(!el) return;
+  var f=ACT[el.dataset.a]; if(!f) return;
+  if(el.tagName==='A') ev.preventDefault();
+  f(el.dataset, el, ev);
+});
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden && S.token && S.usuario && ['feira','pedidos','despachos'].indexOf(S.tela)>=0 && !$('#modal').innerHTML) ir(S.tela);
+});
+iniciar();
+</script>
+</body>
+</html>
