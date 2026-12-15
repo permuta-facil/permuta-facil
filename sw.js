@@ -4,6 +4,30 @@
  * - abre o aplicativo ao tocar na notificação
  * - guarda uma cópia da tela inicial para abrir mesmo com internet ruim
  */
+/*
+ * Tocar na notificação: abre o aplicativo direto no que foi notificado.
+ * Fica ANTES do Firebase para ser este código que decide para onde ir.
+ */
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.stopImmediatePropagation();
+  var dados = e.notification.data || {};
+  var fcm = dados.FCM_MSG || {};
+  var destino = (fcm.data && fcm.data.destino) || dados.destino || '';
+  var escopo = self.registration.scope;
+  var url = escopo + (destino ? '?ir=' + encodeURIComponent(destino) : '');
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (lista) {
+    for (var i = 0; i < lista.length; i++) {
+      var c = lista[i];
+      if (c.url.indexOf(escopo) === 0 && 'focus' in c) {
+        if (destino) c.postMessage({ pfIr: destino });
+        return c.focus();
+      }
+    }
+    return self.clients.openWindow(url);
+  }));
+});
+
 importScripts('config.js');
 
 var FB_VERSAO = '10.12.2';
@@ -18,7 +42,7 @@ if (CFG.firebase && CFG.firebase.apiKey) {
   firebase.messaging();
 }
 
-var CACHE = 'permuta-facil-v1';
+var CACHE = 'permuta-facil-v2';
 var BASICO = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -47,14 +71,3 @@ self.addEventListener('fetch', function (e) {
   );
 });
 
-// Tocar na notificação: traz o aplicativo para a frente (ou abre)
-self.addEventListener('notificationclick', function (e) {
-  e.notification.close();
-  var alvo = self.registration.scope;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (lista) {
-    for (var i = 0; i < lista.length; i++) {
-      if (lista[i].url.indexOf(alvo) === 0 && 'focus' in lista[i]) return lista[i].focus();
-    }
-    return self.clients.openWindow(alvo);
-  }));
-});
