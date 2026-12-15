@@ -113,6 +113,11 @@ nav.baixo .bolha{top:0;right:calc(50% - 26px)}
 /* Diversos */
 .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#e8eeec;color:#0d1315;padding:11px 16px;border-radius:12px;z-index:60;max-width:92vw;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 .toast.erro{background:var(--vermelho);color:#2b0705}
+.toast.clicavel{cursor:pointer}
+.alvo-notif{outline:3px solid var(--ambar);outline-offset:3px;animation:pisca 1.2s ease 2}
+@keyframes pisca{50%{outline-color:transparent}}
+.aviso-link{cursor:pointer}
+.aviso-link .ver{color:var(--verde);font-weight:700;font-size:13px;margin-top:8px;display:inline-block}
 #atualizando{position:fixed;left:0;right:0;top:0;height:3px;z-index:60;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(90deg,transparent,var(--verde),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:corre 1.1s linear infinite}
 #atualizando.on{opacity:1}
 @keyframes corre{from{background-position:-40% 0}to{background-position:140% 0}}
@@ -363,6 +368,45 @@ function api(acao, dados){
   });
 }
 
+/* ---------- Ir direto para o que foi notificado ---------- */
+/** destino = 'tela|id|filtro' (ex.: 'pedidos|S123', 'feira|H45', 'despachos|S9', 'feira||perfeita') */
+function irPara(destino){
+  if(!destino || !S.usuario) return;
+  var p=String(destino).split('|'), tela=p[0], id=p[1]||'', filtro=p[2]||'';
+  var ok=menus().some(function(x){return x[0]===tela;});
+  if(!ok) return ir(menus()[0][0]);
+  fecharFolha();
+  if(tela==='feira'){
+    if(filtro){ S.sub.feiraFiltro=filtro; S.sub.feiraComparar=''; }
+    if(id) S.abrirOfertaId=id;
+    return ir('feira');
+  }
+  S.alvo = id ? {tela:tela, id:id} : null;
+  ir(tela);
+}
+/** Depois de desenhar a tela: rola até o item do aviso e destaca. */
+function aplicarAlvo(t, doServidor){
+  var a=S.alvo; if(!a || a.tela!==t) return;
+  if(t==='pedidos'){
+    var s=(S.sub.pedidos||[]).filter(function(x){return x.id===a.id;})[0];
+    if(s){ var aba=abaDoPedido(s); if(S.sub.abaPedidos!==aba){ S.sub.abaPedidos=aba; desenharPedidos(); } }
+  }
+  var el=document.querySelector('#conteudo [data-sid="'+(window.CSS&&CSS.escape?CSS.escape(a.id):a.id)+'"]');
+  if(el){
+    S.alvo=null;
+    setTimeout(function(){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.add('alvo-notif'); setTimeout(function(){ el.classList.remove('alvo-notif'); }, 3000); }, 60);
+  } else if(doServidor){
+    S.alvo=null;
+    toast(t==='despachos'?'Esta permuta já foi despachada ou não precisa mais de despacho.':'Este item não está mais disponível.');
+  }
+}
+function abaDoPedido(s){
+  var perm=['AGUARDANDO_GERENCIA','DEFERIDA','INDEFERIDA','DESISTENCIA'].indexOf(s.status)>=0 || (s.status==='CANCELADA'&&s.respondidoEm&&/^Gestor/.test(s.motivo||''));
+  if(perm) return 'permutas';
+  if(s.status==='PENDENTE' && !s.souSolicitante) return 'recebidos';
+  return 'enviados';
+}
+
 /* ---------- Telas guardadas: mostra na hora o que já tem e atualiza em segundo plano ---------- */
 var ACAO_TELA = { feira:'feira', horarios:'minhasOfertas', pedidos:'minhasSolicitacoes', despachos:'despachosPendentes' };
 var TELA_FRESCA_MS = 10000;
@@ -382,7 +426,10 @@ function limparTelas(){
   try{ Object.keys(localStorage).forEach(function(k){ if(/^pf_(tela_|estado)/.test(k)) localStorage.removeItem(k); }); }catch(e){}
 }
 /** Desenha a tela t com os dados guardados (se houver) e busca a versão nova no servidor. */
-function telaComCache(t, c, desenhar, forcar){
+function telaComCache(t, c, desenhar0, forcar){
+  var desenhar=function(d, doServidor){ desenhar0(d, doServidor); aplicarAlvo(t, doServidor); };
+  desenhar.semMudanca=function(d){ if(desenhar0.semMudanca) desenhar0.semMudanca(d); aplicarAlvo(t, true); };
+  if(S.alvo && S.alvo.tela===t) forcar=true;
   var x=lerTela(t);
   if(x) desenhar(x.d, false);
   if(x && !forcar && Date.now()-x.t < TELA_FRESCA_MS) return;
@@ -396,7 +443,7 @@ function telaComCache(t, c, desenhar, forcar){
     var digitando = ativo && c.contains(ativo) && /^(INPUT|TEXTAREA|SELECT)$/.test(ativo.tagName);
     if(!igual && !digitando) desenhar(d, true);
     else if(!x) desenhar(d, true);
-    else if(igual) desenhar.semMudanca && desenhar.semMudanca(d);
+    else desenhar.semMudanca(d);
   }).catch(function(e){
     mostrarAtualizando(false);
     if(S.tela!==t) return;
@@ -468,9 +515,10 @@ function atende(prefs, h){
   for(var i=0;i<prefs.length;i++) if(prefCasa(prefs[i],h)) return {opcao:i+1};
   return null;
 }
-function toast(msg, erro){
-  var t=$('#toast'); t.innerHTML='<div class="toast'+(erro?' erro':'')+'">'+esc(msg)+'</div>';
-  clearTimeout(toast._t); toast._t=setTimeout(function(){t.innerHTML='';}, erro?5200:3200);
+function toast(msg, erro, aoTocar){
+  var t=$('#toast'); t.innerHTML='<div class="toast'+(erro?' erro':'')+(aoTocar?' clicavel':'')+'">'+esc(msg)+(aoTocar?' <b style="white-space:nowrap">Ver ›</b>':'')+'</div>';
+  if(aoTocar) t.firstChild.onclick=function(){ t.innerHTML=''; aoTocar(); };
+  clearTimeout(toast._t); toast._t=setTimeout(function(){t.innerHTML='';}, aoTocar?7000:(erro?5200:3200));
 }
 function carregando(){ return '<div class="carregando"><div class="giro"></div></div>'; }
 function trava(btn, on){ if(!btn) return; btn.disabled=on; if(on){btn._t=btn.innerHTML; btn.innerHTML='Aguarde…';} else if(btn._t){btn.innerHTML=btn._t;} }
@@ -521,8 +569,13 @@ function menus(){
    INÍCIO / LOGIN
    ========================================================= */
 function iniciar(){
-  try{ var q=new URLSearchParams(location.search).get('oferta'); if(q){ S.abrirOfertaId=q; if(history.replaceState) history.replaceState(null,'',location.pathname); } }catch(e){}
-  try{ if(window.google && google.script && google.script.url) google.script.url.getLocation(function(loc){ var id=loc&&loc.parameter&&loc.parameter.oferta; if(id){ S.abrirOfertaId=id; if(S.usuario&&S.usuario.nivel==='AGENTE'&&$('#conteudo')) ir('feira'); } }); }catch(e){}
+  try{ var qs=new URLSearchParams(location.search), q=qs.get('oferta'), qi=qs.get('ir');
+    if(q) S.abrirOfertaId=q;
+    if(qi) S.irDestino=qi;
+    if((q||qi) && history.replaceState) history.replaceState(null,'',location.pathname); }catch(e){}
+  try{ if(window.google && google.script && google.script.url) google.script.url.getLocation(function(loc){ var prm=(loc&&loc.parameter)||{}, id=prm.oferta;
+    if(id){ S.abrirOfertaId=id; if(S.usuario&&S.usuario.nivel==='AGENTE'&&$('#conteudo')) ir('feira'); }
+    if(prm.ir){ if(S.usuario&&$('#conteudo')) irPara(prm.ir); else S.irDestino=prm.ir; } }); }catch(e){}
   S.token = ler('feira_token');
   if(!S.token) return telaLogin();
   var salvo=null; try{ salvo=JSON.parse(ler('pf_estado')||'null'); }catch(e){}
@@ -602,7 +655,8 @@ function montarApp(){
     '<div id="atualizando"></div><main id="conteudo"></main>'+
     '<nav class="baixo">'+m.map(function(x){ return '<button data-a="ir" data-t="'+x[0]+'" id="nav_'+x[0]+'"'+(x[0]==='adicionar'?' class="nav-add"':'')+'>'+svg(x[2])+x[1]+(x[0]==='despachos'||x[0]==='avisos'?'<span class="bolha oculto" id="b_'+x[0]+'"></span>':'')+'</button>'; }).join('')+'</nav>';
   atualizarBolhas();
-  ir(S.tela && m.some(function(x){return x[0]===S.tela;}) ? S.tela : m[0][0]);
+  if(S.irDestino){ var dd=S.irDestino; S.irDestino=null; irPara(dd); }
+  else ir(S.tela && m.some(function(x){return x[0]===S.tela;}) ? S.tela : m[0][0]);
   Push.renovar();
   clearInterval(S.pulso);
   S.pulso=setInterval(function(){ if(document.hidden||!S.token) return; api('pulso').then(function(r){ S.naoLidas=r.naoLidas; if(r.despachosPendentes!=null) S.despachos=r.despachosPendentes; atualizarBolhas(); }).catch(function(){}); }, 60000);
@@ -841,7 +895,7 @@ TELAS.horarios = function(c){
   });
 };
 function cartaoMeu(o){
-  return '<div class="card"><div class="linha" style="align-items:flex-start"><div style="flex:1"><div class="hor">'+esc(fmtHor(o))+'</div><div class="meta">'+metaHor(o)+'</div></div>'+tagSt(o.status,ST_OF)+'</div>'+
+  return '<div class="card" data-sid="'+esc(o.id)+'"><div class="linha" style="align-items:flex-start"><div style="flex:1"><div class="hor">'+esc(fmtHor(o))+'</div><div class="meta">'+metaHor(o)+'</div></div>'+tagSt(o.status,ST_OF)+'</div>'+
     '<div style="margin-top:12px"><b style="font-size:13px">Aceito em troca'+(o.preferencias.length?' ('+o.preferencias.length+' opç'+(o.preferencias.length>1?'ões':'ão')+')':'')+':</b>'+textoPrefs(o.preferencias)+'</div>'+
     (o.observacao?'<div class="sub" style="margin-top:6px">💬 '+esc(o.observacao)+'</div>':'')+
     (o.status==='DISPONIVEL'?'<button class="btn bloco btn-share" data-a="compartilharOferta" data-id="'+o.id+'">'+svg('share',20)+' Compartilhar</button><div class="btns" style="margin-top:8px"><button class="btn sec peq" data-a="editarHorario" data-id="'+o.id+'">Editar</button><button class="btn perigo sec peq" data-a="retirarHorario" data-id="'+o.id+'">Retirar oferta</button></div>':'')+
@@ -1102,7 +1156,7 @@ function desenharPedidos(){
       var g=grupos[k].sort(function(a,b){return (a.posicao||99)-(b.posicao||99);});
       h+='<h3>Seu horário '+esc(fmtHor(g[0].alvo))+'</h3>';
       g.forEach(function(s){
-        h+='<div class="card"><div class="linha"><span class="tag t-azul">'+ordinal(s.posicao||s.ordem)+' pedido</span><span class="sub">'+esc(tsBR(s.criadoEm))+'</span></div>'+
+        h+='<div class="card" data-sid="'+esc(s.id)+'"><div class="linha"><span class="tag t-azul">'+ordinal(s.posicao||s.ordem)+' pedido</span><span class="sub">'+esc(tsBR(s.criadoEm))+'</span></div>'+
           '<div style="margin-top:6px"><b>'+esc(s.solicitanteNome)+'</b> <span class="sub">mat. '+esc(s.solicitante)+'</span></div>'+
           blocoTroca(s.alvo, s.origem)+
           '<div class="sub">Responda até '+esc(tsBR(s.prazo))+'</div>'+
@@ -1113,17 +1167,17 @@ function desenharPedidos(){
   if(aba==='enviados'){
     if(!envi.length) h+='<div class="vazio">Você não tem propostas aguardando resposta.</div>';
     envi.forEach(function(s){
-      h+='<div class="card"><div class="linha"><span class="tag t-azul">Você é o '+ordinal(s.posicao||s.ordem)+' da fila</span><span class="esp"></span><span class="sub">'+esc(tsBR(s.criadoEm))+'</span></div>'+
+      h+='<div class="card" data-sid="'+esc(s.id)+'"><div class="linha"><span class="tag t-azul">Você é o '+ordinal(s.posicao||s.ordem)+' da fila</span><span class="esp"></span><span class="sub">'+esc(tsBR(s.criadoEm))+'</span></div>'+
         '<div style="margin-top:6px">Para <b>'+esc(s.destinatarioNome)+'</b> <span class="sub">mat. '+esc(s.destinatario)+'</span></div>'+blocoTroca(s.origem, s.alvo)+
         '<button class="btn perigo sec peq" data-a="cancelarPedido" data-id="'+s.id+'">Cancelar proposta</button></div>';
     });
     if(hist.length){ h+='<h3>Encerrados recentemente</h3>'+hist.map(function(s){ var x=ladoEu(s);
-      return '<div class="card"><div class="linha">'+tagSt(s.status,ST_SOL)+'<span class="sub">'+(s.souSolicitante?'Enviado para ':'Recebido de ')+esc(x.outro)+'</span></div>'+blocoTroca(x.entrego,x.recebo)+(s.motivo?'<div class="sub">'+esc(s.motivo)+'</div>':'')+'</div>'; }).join(''); }
+      return '<div class="card" data-sid="'+esc(s.id)+'"><div class="linha">'+tagSt(s.status,ST_SOL)+'<span class="sub">'+(s.souSolicitante?'Enviado para ':'Recebido de ')+esc(x.outro)+'</span></div>'+blocoTroca(x.entrego,x.recebo)+(s.motivo?'<div class="sub">'+esc(s.motivo)+'</div>':'')+'</div>'; }).join(''); }
   }
   if(aba==='permutas'){
     if(!perm.length) h+='<div class="vazio">Nenhuma permuta aceita ainda.</div>';
     perm.forEach(function(s){ var x=ladoEu(s);
-      h+='<div class="card"><div class="linha">'+tagSt(s.status,ST_SOL)+'<span class="esp"></span><span class="sub">com '+esc(x.outro)+'</span></div>'+blocoTroca(x.entrego,x.recebo);
+      h+='<div class="card" data-sid="'+esc(s.id)+'"><div class="linha">'+tagSt(s.status,ST_SOL)+'<span class="esp"></span><span class="sub">com '+esc(x.outro)+'</span></div>'+blocoTroca(x.entrego,x.recebo);
       if(s.status==='AGUARDANDO_GERENCIA'){
         h+=(s.prazoVencido?'<div class="aviso verm">O prazo passou e a Gerência ainda não despachou. A permuta continua pendente.</div>':'<div class="sub">Aguardando despacho da Gerência (prazo '+esc(tsBR(s.prazo))+').</div>')+
            '<div class="btns"><button class="btn perigo sec peq" data-a="desistir" data-id="'+s.id+'">Desistir da permuta</button></div>';
@@ -1153,7 +1207,7 @@ TELAS.despachos = function(c){
 function cartaoDespacho(s, acoes){
   var f = s.prazo ? quantoFalta(s.prazo) : null;
   var prazoTag = s.status==='AGUARDANDO_GERENCIA' && f ? (f.vencido?'<span class="tag t-alerta">Prazo vencido há '+f.texto+'</span>':'<span class="tag '+(parseLocal(s.prazo)-agoraServidor()<3*3600000?'t-ambar':'t-cinza')+'">Prazo em '+f.texto+'</span>') : tagSt(s.status,ST_SOL);
-  return '<div class="card"><div class="linha">'+prazoTag+'<span class="esp"></span><span class="sub">aceita '+esc(tsBR(s.respondidoEm))+'</span></div>'+
+  return '<div class="card" data-sid="'+esc(s.id)+'"><div class="linha">'+prazoTag+'<span class="esp"></span><span class="sub">aceita '+esc(tsBR(s.respondidoEm))+'</span></div>'+
     '<div style="margin-top:8px"><b>'+esc(s.solicitanteNome)+'</b> <span class="sub">('+esc(s.solicitante)+')</span> ⇄ <b>'+esc(s.destinatarioNome)+'</b> <span class="sub">('+esc(s.destinatario)+')</span></div>'+
     blocoTroca(s.alvo, s.origem, esc(s.solicitanteNome.split(' ')[0])+' passa a trabalhar em', esc(s.destinatarioNome.split(' ')[0])+' passa a trabalhar em')+
     '<div class="sub">Prazo para a troca: '+esc(tsBR(s.prazo))+' · pedido nº '+esc(s.id)+'</div>'+
@@ -1388,7 +1442,7 @@ TELAS.config = function(c){
 TELAS.avisos = function(c){
   api('notificacoes').then(function(l){
     c.innerHTML='<h2>Avisos</h2>'+(l.length?l.map(function(n){
-      return '<div class="card" style="'+(n.lida?'':'border-left:4px solid var(--ambar)')+'"><div class="linha"><b>'+esc(n.titulo)+'</b><span class="esp"></span><span class="sub">'+esc(tsBR(n.criadoEm))+'</span></div><div style="margin-top:4px">'+esc(n.mensagem)+'</div></div>';
+      return '<div class="card'+(n.destino?' aviso-link':'')+'"'+(n.destino?' data-a="abrirAviso" data-d="'+esc(n.destino)+'"':'')+' style="'+(n.lida?'':'border-left:4px solid var(--ambar)')+'"><div class="linha"><b>'+esc(n.titulo)+'</b><span class="esp"></span><span class="sub">'+esc(tsBR(n.criadoEm))+'</span></div><div style="margin-top:4px">'+esc(n.mensagem)+'</div>'+(n.destino?'<span class="ver">Ver ›</span>':'')+'</div>';
     }).join(''):'<div class="vazio">Nenhum aviso.</div>');
     if(l.some(function(n){return !n.lida;})) api('marcarLidas').then(function(){ S.naoLidas=0; atualizarBolhas(); }).catch(function(){});
   }).catch(function(e){ c.innerHTML='<div class="aviso verm">'+esc(e.message)+'</div>'; });
@@ -1441,7 +1495,7 @@ var Push = {
       .then(function(){
         if(!firebase.apps.length) firebase.initializeApp(CFG.firebase);
         var m=firebase.messaging();
-        m.onMessage(function(p){ var n=p.notification||{}; toast((n.title?n.title+': ':'')+(n.body||'')); if(S.token) api('pulso').then(function(r){ S.naoLidas=r.naoLidas; if(r.despachosPendentes!=null) S.despachos=r.despachosPendentes; atualizarBolhas(); }).catch(function(){}); });
+        m.onMessage(function(p){ var n=p.notification||{}, dst=(p.data||{}).destino; toast((n.title?n.title+': ':'')+(n.body||''), false, dst?function(){ irPara(dst); }:null); if(S.token) api('pulso').then(function(r){ S.naoLidas=r.naoLidas; if(r.despachosPendentes!=null) S.despachos=r.despachosPendentes; atualizarBolhas(); }).catch(function(){}); });
         return m;
       });
     return Push._fb;
@@ -1472,7 +1526,10 @@ var Push = {
 };
 var convitePWA=null;
 window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); convitePWA=e; if(S.tela==='perfil') desenharPush(); });
-if(FORA_DO_GOOGLE && 'serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+if(FORA_DO_GOOGLE && 'serviceWorker' in navigator){
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  navigator.serviceWorker.addEventListener('message', function(e){ var d=e.data||{}; if(d.pfIr){ if(S.usuario) irPara(d.pfIr); else S.irDestino=d.pfIr; } });
+}
 
 function desenharPush(){
   var box=$('#pushBox'); if(!box) return;
@@ -1507,6 +1564,7 @@ function desenharPush(){
    ========================================================= */
 var ACT = {
   ir:function(d){ fecharFolha(); ir(d.t); },
+  abrirAviso:function(d){ irPara(d.d); },
   fechar:function(){ fecharFolha(); },
   fecharFundo:function(d,el,ev){ if(ev.target===el) fecharFolha(); },
   sair:function(){ Push.desligarAqui().catch(function(){}).then(function(){ return api('sair'); }).catch(function(){}).then(function(){ sairLocal(); }); },
